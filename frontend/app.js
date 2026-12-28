@@ -1081,3 +1081,676 @@ try {
   } catch {}
 })();
 /* APIBOT_LOGIN_ANIM_END */
+
+/* APIBOT_PROFILE_SUITE_START */
+(function () {
+  var state = {
+    loggedIn: false,
+    email: '',
+    tokens: 0,
+    name: '',
+    photoURL: '',
+    provider: 'Account'
+  };
+  var menuOpen = false;
+  var activeModalTab = 'profile';
+  var toastTimer = null;
+
+  function injectProfileCss() {
+    if (document.getElementById('apibot-profile-suite-css')) return;
+    var st = document.createElement('style');
+    st.id = 'apibot-profile-suite-css';
+    st.textContent =
+      '.apibot-prof-btn{display:inline-flex;align-items:center;gap:9px;padding:5px 12px 5px 6px;border-radius:999px;background:rgba(15,23,42,0.88);border:1px solid rgba(56,189,248,0.34);color:#f8fafc;cursor:pointer;font-family:inherit;font-size:0.84rem;font-weight:600;transition:all 0.2s ease;box-shadow:0 6px 20px rgba(0,0,0,0.3);}' +
+      '.apibot-prof-btn:hover{border-color:#38bdf8;background:rgba(22,33,62,0.95);transform:translateY(-1px);box-shadow:0 8px 24px rgba(56,189,248,0.2);}' +
+      '.apibot-prof-av{width:30px;height:30px;border-radius:50%;overflow:hidden;display:inline-flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#06b6d4,#6366f1,#a855f7);color:#fff;font-size:0.78rem;font-weight:800;flex-shrink:0;border:1.5px solid rgba(255,255,255,0.22);}' +
+      '.apibot-prof-av img{width:100%;height:100%;object-fit:cover;display:block;}' +
+      '.apibot-prof-name{max-width:115px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}' +
+      '.apibot-prof-chev{font-size:0.65rem;color:#94a3b8;transition:transform 0.2s ease;}' +
+      '.apibot-prof-btn.open .apibot-prof-chev{transform:rotate(180deg);color:#38bdf8;}' +
+      '.apibot-prof-menu{position:fixed;z-index:2147483000;width:295px;border-radius:18px;padding:14px;background:linear-gradient(165deg,rgba(15,23,42,0.98),rgba(8,12,26,0.99));border:1px solid rgba(99,102,241,0.35);box-shadow:0 24px 64px rgba(0,0,0,0.72),0 0 32px rgba(56,189,248,0.14);backdrop-filter:blur(18px);color:#e2e8f0;font-family:system-ui,-apple-system,sans-serif;display:none;animation:apibotDropIn 0.18s cubic-bezier(0.16,1,0.3,1);}' +
+      '.apibot-prof-menu.open{display:block;}' +
+      '.apibot-pm-head{display:flex;align-items:center;gap:12px;padding:4px 4px 12px;border-bottom:1px solid rgba(148,163,184,0.14);}' +
+      '.apibot-pm-av{width:46px;height:46px;border-radius:50%;overflow:hidden;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#06b6d4,#6366f1,#a855f7);color:#fff;font-size:1.05rem;font-weight:800;flex-shrink:0;border:2px solid rgba(56,189,248,0.45);}' +
+      '.apibot-pm-av img{width:100%;height:100%;object-fit:cover;display:block;}' +
+      '.apibot-pm-info{min-width:0;flex:1;}' +
+      '.apibot-pm-name{font-size:0.95rem;font-weight:700;color:#f8fafc;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}' +
+      '.apibot-pm-email{font-size:0.75rem;color:#94a3b8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px;}' +
+      '.apibot-pm-stats{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0;}' +
+      '.apibot-pm-stat{padding:9px 10px;border-radius:12px;background:rgba(30,41,59,0.62);border:1px solid rgba(148,163,184,0.14);text-align:center;}' +
+      '.apibot-pm-stat-v{font-size:1.02rem;font-weight:800;color:#38bdf8;}' +
+      '.apibot-pm-stat-l{font-size:0.68rem;color:#94a3b8;text-transform:uppercase;letter-spacing:0.06em;margin-top:2px;}' +
+      '.apibot-pm-list{display:flex;flex-direction:column;gap:4px;}' +
+      '.apibot-pm-item{width:100%;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 11px;border-radius:10px;border:none;background:transparent;color:#e2e8f0;font-size:0.84rem;font-weight:500;cursor:pointer;text-align:left;transition:background 0.16s ease,color 0.16s ease;}' +
+      '.apibot-pm-item:hover{background:rgba(56,189,248,0.12);color:#fff;}' +
+      '.apibot-pm-item.danger{color:#fca5a5;margin-top:4px;border-top:1px solid rgba(148,163,184,0.14);border-radius:0 0 10px 10px;padding-top:11px;}' +
+      '.apibot-pm-item.danger:hover{background:rgba(239,68,68,0.14);color:#fecaca;}' +
+      '.apibot-pm-badge{font-size:0.7rem;padding:2px 7px;border-radius:999px;background:rgba(56,189,248,0.16);color:#7dd3fc;font-weight:700;}' +
+      '.apibot-acct-ov{position:fixed;inset:0;z-index:2147483100;background:rgba(4,7,18,0.78);backdrop-filter:blur(10px);display:none;align-items:center;justify-content:center;padding:16px;}' +
+      '.apibot-acct-ov.open{display:flex;}' +
+      '.apibot-acct-box{width:100%;max-width:560px;max-height:86vh;display:flex;flex-direction:column;border-radius:22px;overflow:hidden;background:linear-gradient(165deg,rgba(15,23,42,0.98),rgba(8,12,26,0.99));border:1px solid rgba(99,102,241,0.36);box-shadow:0 28px 80px rgba(0,0,0,0.75);color:#e2e8f0;font-family:system-ui,-apple-system,sans-serif;animation:apibotDropIn 0.22s cubic-bezier(0.16,1,0.3,1);}' +
+      '.apibot-acct-top{display:flex;align-items:center;justify-content:space-between;padding:18px 22px;border-bottom:1px solid rgba(148,163,184,0.14);}' +
+      '.apibot-acct-tabs{display:flex;gap:8px;}' +
+      '.apibot-acct-tab{padding:7px 14px;border-radius:10px;border:1px solid rgba(148,163,184,0.2);background:transparent;color:#94a3b8;font-size:0.82rem;font-weight:600;cursor:pointer;transition:all 0.16s ease;}' +
+      '.apibot-acct-tab.active{background:linear-gradient(90deg,rgba(6,182,212,0.22),rgba(99,102,241,0.24));border-color:#38bdf8;color:#f8fafc;}' +
+      '.apibot-acct-close{width:32px;height:32px;border-radius:8px;border:none;background:rgba(148,163,184,0.12);color:#cbd5e1;font-size:1.1rem;cursor:pointer;}' +
+      '.apibot-acct-close:hover{background:rgba(239,68,68,0.22);color:#fff;}' +
+      '.apibot-acct-body{padding:20px 22px;overflow-y:auto;}' +
+      '.apibot-field-lbl{display:block;font-size:0.76rem;color:#94a3b8;margin:0 0 6px;font-weight:600;}' +
+      '.apibot-field-in{width:100%;box-sizing:border-box;padding:11px 13px;border-radius:11px;border:1px solid rgba(148,163,184,0.22);background:rgba(15,23,42,0.85);color:#f8fafc;font-size:0.88rem;outline:none;margin-bottom:14px;}' +
+      '.apibot-field-in:focus{border-color:#38bdf8;}' +
+      '.apibot-field-in[readonly]{opacity:0.7;cursor:not-allowed;}' +
+      '.apibot-primary-btn{padding:10px 18px;border-radius:11px;border:none;background:linear-gradient(90deg,#06b6d4,#3b82f6,#8b5cf6);color:#fff;font-size:0.85rem;font-weight:700;cursor:pointer;}' +
+      '.apibot-primary-btn:hover{filter:brightness(1.08);}' +
+      '.apibot-hist-item{padding:13px 14px;border-radius:14px;background:rgba(30,41,59,0.52);border:1px solid rgba(148,163,184,0.16);margin-bottom:10px;}' +
+      '.apibot-hist-url{font-size:0.88rem;font-weight:700;color:#f8fafc;word-break:break-all;}' +
+      '.apibot-hist-meta{font-size:0.74rem;color:#94a3b8;margin:4px 0 10px;}' +
+      '.apibot-hist-acts{display:flex;gap:8px;flex-wrap:wrap;}' +
+      '.apibot-mini-btn{padding:6px 11px;border-radius:8px;border:1px solid rgba(56,189,248,0.34);background:rgba(56,189,248,0.12);color:#7dd3fc;font-size:0.76rem;font-weight:600;cursor:pointer;}' +
+      '.apibot-mini-btn:hover{background:rgba(56,189,248,0.24);color:#fff;}' +
+      '.apibot-mini-btn.del{border-color:rgba(248,113,113,0.32);background:rgba(239,68,68,0.1);color:#fca5a5;}' +
+      '.apibot-toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:2147483200;padding:10px 18px;border-radius:12px;background:rgba(15,23,42,0.95);border:1px solid rgba(56,189,248,0.45);color:#f8fafc;font-family:system-ui,-apple-system,sans-serif;font-size:0.84rem;font-weight:600;box-shadow:0 14px 36px rgba(0,0,0,0.55);animation:apibotDropIn 0.2s ease;}' +
+      '@media(max-width:600px){.apibot-prof-name{display:none;}}' +
+      '@keyframes apibotDropIn{from{opacity:0;transform:translateY(8px) scale(0.97)}to{opacity:1;transform:translateY(0) scale(1)}}';
+    document.head.appendChild(st);
+  }
+
+  function showToast(msg) {
+    var old = document.getElementById('apibot-suite-toast');
+    if (old) old.remove();
+    if (toastTimer) clearTimeout(toastTimer);
+    var t = document.createElement('div');
+    t.id = 'apibot-suite-toast';
+    t.className = 'apibot-toast';
+    t.textContent = msg;
+    document.body.appendChild(t);
+    toastTimer = setTimeout(function () {
+      if (t && t.parentNode) t.parentNode.removeChild(t);
+    }, 2600);
+  }
+
+  function getHistoryKey() {
+    var em = (state.email || 'guest').toLowerCase();
+    return 'apibot_scan_hist_' + em;
+  }
+
+  function readHistory() {
+    try {
+      var raw = localStorage.getItem(getHistoryKey());
+      var arr = raw ? JSON.parse(raw) : [];
+      return Array.isArray(arr) ? arr : [];
+    } catch (e) {
+      return [];
+    }
+  }
+
+  function saveHistory(arr) {
+    try {
+      localStorage.setItem(getHistoryKey(), JSON.stringify(arr.slice(0, 20)));
+    } catch (e) {}
+  }
+
+  function readProfileMeta(email) {
+    try {
+      var raw = localStorage.getItem('apibot_prof_meta_' + (email || '').toLowerCase());
+      return raw ? JSON.parse(raw) : {};
+    } catch (e) {
+      return {};
+    }
+  }
+
+  function writeProfileMeta(email, patch) {
+    if (!email) return;
+    var cur = readProfileMeta(email);
+    var next = {
+      name: patch.name !== undefined ? patch.name : (cur.name || ''),
+      photoURL: patch.photoURL !== undefined ? patch.photoURL : (cur.photoURL || ''),
+      provider: patch.provider !== undefined ? patch.provider : (cur.provider || 'Account')
+    };
+    try {
+      localStorage.setItem('apibot_prof_meta_' + email.toLowerCase(), JSON.stringify(next));
+    } catch (e) {}
+    return next;
+  }
+
+  function getFirebaseUser() {
+    try {
+      if (window.firebase && firebase.apps && firebase.apps.length) {
+        return firebase.auth().currentUser || null;
+      }
+    } catch (e) {}
+    return null;
+  }
+
+  function deriveDisplayName(email) {
+    if (!email) return 'User';
+    var base = String(email).split('@')[0] || 'User';
+    return base.replace(/[._-]+/g, ' ').replace(/\b\w/g, function (c) { return c.toUpperCase(); });
+  }
+
+  function getInitials(name, email) {
+    var src = (name || email || 'U').trim();
+    var parts = src.split(/\s+/);
+    if (parts.length >= 2) return (parts[0][0] + parts[1][0]).toUpperCase();
+    return src.slice(0, 2).toUpperCase();
+  }
+
+  function escapeHtml(str) {
+    return String(str || '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function renderAvatarHtml(cls) {
+    if (state.photoURL) {
+      return '<span class="' + cls + '"><img src="' + escapeHtml(state.photoURL) + '" alt="Profile" referrerpolicy="no-referrer" onerror="this.parentNode.textContent=\'' + escapeHtml(getInitials(state.name, state.email)) + '\'"></span>';
+    }
+    return '<span class="' + cls + '">' + escapeHtml(getInitials(state.name, state.email)) + '</span>';
+  }
+
+  function findHeaderButtons() {
+    var btns = document.querySelectorAll('button');
+    var logoutBtn = null;
+    var buyBtn = null;
+    for (var i = 0; i < btns.length; i++) {
+      var b = btns[i];
+      if (b.closest && (b.closest('#apibot-profile-menu') || b.closest('#apibot-acct-ov'))) continue;
+      var txt = (b.textContent || '').trim();
+      if (/^Logout$/i.test(txt)) logoutBtn = b;
+      if (/^Buy Tokens$/i.test(txt)) buyBtn = b;
+    }
+    return { logoutBtn: logoutBtn, buyBtn: buyBtn };
+  }
+
+  function readStateFromDOM() {
+    var cached = null;
+    try {
+      cached = JSON.parse(localStorage.getItem('apibot_user') || 'null');
+    } catch (e) {}
+    var hasTok = Boolean(localStorage.getItem('apibot_token'));
+    var fbUser = getFirebaseUser();
+
+    if (cached && cached.email && hasTok) {
+      state.loggedIn = true;
+      state.email = cached.email;
+      if (cached.tokens !== undefined) state.tokens = cached.tokens;
+    }
+
+    var els = document.querySelectorAll('header span, nav span, header div, nav div, button');
+    for (var i = 0; i < els.length; i++) {
+      var el = els[i];
+      if (el.closest && (el.closest('#apibot-profile-menu') || el.closest('#apibot-acct-ov'))) continue;
+      var txt = (el.textContent || '').trim();
+      var m = txt.match(/(\d+)\s*Tokens?/i);
+      if (m && txt.length < 24) {
+        state.tokens = parseInt(m[1], 10);
+      }
+    }
+
+    if (fbUser && fbUser.email && state.loggedIn) {
+      var meta = readProfileMeta(state.email);
+      writeProfileMeta(state.email, {
+        name: meta.name || fbUser.displayName || deriveDisplayName(state.email),
+        photoURL: fbUser.photoURL || meta.photoURL || '',
+        provider: 'Google Account'
+      });
+    }
+
+    if (state.email) {
+      var savedMeta = readProfileMeta(state.email);
+      state.name = savedMeta.name || (fbUser && fbUser.displayName) || deriveDisplayName(state.email);
+      state.photoURL = savedMeta.photoURL || (fbUser && fbUser.photoURL) || '';
+      state.provider = savedMeta.provider || (fbUser ? 'Google Account' : 'Verified Account');
+    }
+  }
+
+  function updateEmptyStateCopy() {
+    var nodes = document.querySelectorAll('p, div, span');
+    for (var i = 0; i < nodes.length; i++) {
+      var n = nodes[i];
+      if (n.children.length > 0) continue;
+      var txt = (n.textContent || '').trim();
+      if (state.loggedIn && /Test 1 free scan without login/i.test(txt)) {
+        n.textContent = 'Paste any website URL above and click Scan Website to inspect live APIs.';
+      } else if (!state.loggedIn && /Paste any website URL above and click Scan Website/i.test(txt)) {
+        n.textContent = 'Test 1 free scan without login, or sign up for 3 more.';
+      }
+    }
+  }
+
+  function syncNavbarProfile() {
+    injectProfileCss();
+    readStateFromDOM();
+    updateEmptyStateCopy();
+
+    var refs = findHeaderButtons();
+    var logoutBtn = refs.logoutBtn;
+    var container = logoutBtn ? logoutBtn.parentElement : null;
+
+    var existingBtn = document.getElementById('apibot-prof-btn');
+
+    if (!state.loggedIn || !container) {
+      if (existingBtn) existingBtn.style.display = 'none';
+      closeMenu();
+      return;
+    }
+
+    // Purana raw email text aur alag Logout button ko cleanly hide karein (delete nahi)
+    logoutBtn.style.display = 'none';
+    var siblings = container.children;
+    for (var i = 0; i < siblings.length; i++) {
+      var child = siblings[i];
+      if (child === existingBtn || child === logoutBtn || child === refs.buyBtn) continue;
+      var t = (child.textContent || '').trim();
+      if ((t.indexOf('@') !== -1 || (state.email && t.indexOf(state.email.slice(0, 8)) !== -1)) && !/Tokens?/i.test(t)) {
+        child.style.display = 'none';
+      }
+    }
+
+    if (!existingBtn) {
+      existingBtn = document.createElement('button');
+      existingBtn.id = 'apibot-prof-btn';
+      existingBtn.type = 'button';
+      existingBtn.className = 'apibot-prof-btn';
+      existingBtn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        toggleMenu();
+      });
+      container.appendChild(existingBtn);
+    }
+
+    existingBtn.style.display = 'inline-flex';
+    existingBtn.innerHTML =
+      renderAvatarHtml('apibot-prof-av') +
+      '<span class="apibot-prof-name">' + escapeHtml(state.name) + '</span>' +
+      '<span class="apibot-prof-chev">&#9662;</span>';
+  }
+
+  function ensureDropdown() {
+    var menu = document.getElementById('apibot-profile-menu');
+    if (menu) return menu;
+    menu = document.createElement('div');
+    menu.id = 'apibot-profile-menu';
+    menu.className = 'apibot-prof-menu';
+    document.body.appendChild(menu);
+    return menu;
+  }
+
+  function renderDropdown() {
+    var menu = ensureDropdown();
+    var hist = readHistory();
+    menu.innerHTML =
+      '<div class="apibot-pm-head">' +
+        renderAvatarHtml('apibot-pm-av') +
+        '<div class="apibot-pm-info">' +
+          '<div class="apibot-pm-name">' + escapeHtml(state.name) + '</div>' +
+          '<div class="apibot-pm-email">' + escapeHtml(state.email) + '</div>' +
+        '</div>' +
+      '</div>' +
+      '<div class="apibot-pm-stats">' +
+        '<div class="apibot-pm-stat"><div class="apibot-pm-stat-v">' + escapeHtml(state.tokens) + '</div><div class="apibot-pm-stat-l">Tokens Left</div></div>' +
+        '<div class="apibot-pm-stat"><div class="apibot-pm-stat-v">' + hist.length + '</div><div class="apibot-pm-stat-l">Saved Scans</div></div>' +
+      '</div>' +
+      '<div class="apibot-pm-list">' +
+        '<button type="button" class="apibot-pm-item" data-act="profile"><span>My Profile &amp; Settings</span><span class="apibot-pm-badge">Edit</span></button>' +
+        '<button type="button" class="apibot-pm-item" data-act="history"><span>Saved Scan History</span><span class="apibot-pm-badge">' + hist.length + '</span></button>' +
+        '<button type="button" class="apibot-pm-item" data-act="tokens"><span>Buy More Tokens</span></button>' +
+        '<button type="button" class="apibot-pm-item danger" data-act="logout"><span>Logout</span></button>' +
+      '</div>';
+
+    var items = menu.querySelectorAll('.apibot-pm-item');
+    for (var i = 0; i < items.length; i++) {
+      items[i].addEventListener('click', function () {
+        var act = this.getAttribute('data-act');
+        closeMenu();
+        if (act === 'profile') openAccountModal('profile');
+        if (act === 'history') openAccountModal('history');
+        if (act === 'tokens') {
+          var refs = findHeaderButtons();
+          if (refs.buyBtn) refs.buyBtn.click();
+        }
+        if (act === 'logout') {
+          var refs2 = findHeaderButtons();
+          if (refs2.logoutBtn) refs2.logoutBtn.click();
+        }
+      });
+    }
+  }
+
+  function positionDropdown() {
+    var btn = document.getElementById('apibot-prof-btn');
+    var menu = document.getElementById('apibot-profile-menu');
+    if (!btn || !menu) return;
+    var r = btn.getBoundingClientRect();
+    menu.style.top = (r.bottom + 10) + 'px';
+    menu.style.right = Math.max(12, window.innerWidth - r.right) + 'px';
+  }
+
+  function toggleMenu() {
+    var btn = document.getElementById('apibot-prof-btn');
+    var menu = ensureDropdown();
+    if (menuOpen) {
+      closeMenu();
+    } else {
+      renderDropdown();
+      positionDropdown();
+      menu.classList.add('open');
+      if (btn) btn.classList.add('open');
+      menuOpen = true;
+    }
+  }
+
+  function closeMenu() {
+    var btn = document.getElementById('apibot-prof-btn');
+    var menu = document.getElementById('apibot-profile-menu');
+    if (menu) menu.classList.remove('open');
+    if (btn) btn.classList.remove('open');
+    menuOpen = false;
+  }
+
+  function ensureAccountModal() {
+    var ov = document.getElementById('apibot-acct-ov');
+    if (ov) return ov;
+    ov = document.createElement('div');
+    ov.id = 'apibot-acct-ov';
+    ov.className = 'apibot-acct-ov';
+    ov.innerHTML =
+      '<div class="apibot-acct-box">' +
+        '<div class="apibot-acct-top">' +
+          '<div class="apibot-acct-tabs">' +
+            '<button type="button" class="apibot-acct-tab" data-tab="profile">My Profile</button>' +
+            '<button type="button" class="apibot-acct-tab" data-tab="history">Scan History</button>' +
+          '</div>' +
+          '<button type="button" class="apibot-acct-close" id="apibot-acct-close">&times;</button>' +
+        '</div>' +
+        '<div class="apibot-acct-body" id="apibot-acct-body"></div>' +
+      '</div>';
+    document.body.appendChild(ov);
+
+    ov.addEventListener('click', function (e) {
+      if (e.target === ov) ov.classList.remove('open');
+    });
+    document.getElementById('apibot-acct-close').addEventListener('click', function () {
+      ov.classList.remove('open');
+    });
+    var tabs = ov.querySelectorAll('.apibot-acct-tab');
+    for (var i = 0; i < tabs.length; i++) {
+      tabs[i].addEventListener('click', function () {
+        activeModalTab = this.getAttribute('data-tab');
+        renderAccountModalBody();
+      });
+    }
+    return ov;
+  }
+
+  function restoreSavedScan(item) {
+    var ov = document.getElementById('apibot-acct-ov');
+    if (ov) ov.classList.remove('open');
+
+    var urlInput = document.querySelector('input[type="url"], input[type="text"]');
+    if (urlInput && item.url) urlInput.value = item.url;
+
+    var codeBox = document.querySelector('pre code, pre, #codeOutput, #generatedCode, textarea');
+    if (codeBox && item.code) {
+      if (codeBox.tagName === 'TEXTAREA') codeBox.value = item.code;
+      else codeBox.textContent = item.code;
+    }
+    showToast('Saved scan restored (0 tokens used)');
+  }
+
+  function renderAccountModalBody() {
+    var ov = ensureAccountModal();
+    var tabs = ov.querySelectorAll('.apibot-acct-tab');
+    for (var i = 0; i < tabs.length; i++) {
+      tabs[i].classList.toggle('active', tabs[i].getAttribute('data-tab') === activeModalTab);
+    }
+    var body = document.getElementById('apibot-acct-body');
+    if (!body) return;
+
+    if (activeModalTab === 'profile') {
+      body.innerHTML =
+        '<div style="display:flex;align-items:center;gap:14px;margin-bottom:18px;">' +
+          renderAvatarHtml('apibot-pm-av') +
+          '<div><div style="font-size:1.05rem;font-weight:700;color:#f8fafc;">' + escapeHtml(state.name) + '</div>' +
+          '<div style="font-size:0.78rem;color:#38bdf8;margin-top:2px;">' + escapeHtml(state.provider) + ' &bull; ' + escapeHtml(state.tokens) + ' Tokens Available</div></div>' +
+        '</div>' +
+        '<label class="apibot-field-lbl" for="apibot-edit-name">Display Name</label>' +
+        '<input id="apibot-edit-name" class="apibot-field-in" type="text" value="' + escapeHtml(state.name) + '" placeholder="Your name" />' +
+        '<label class="apibot-field-lbl">Email / Account ID</label>' +
+        '<input class="apibot-field-in" type="text" value="' + escapeHtml(state.email) + '" readonly />' +
+        '<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:4px;">' +
+          '<button type="button" class="apibot-primary-btn" id="apibot-save-prof">Save Profile</button>' +
+          '<button type="button" class="apibot-mini-btn" id="apibot-copy-email">Copy Email</button>' +
+        '</div>';
+
+      document.getElementById('apibot-save-prof').addEventListener('click', function () {
+        var newName = (document.getElementById('apibot-edit-name').value || '').trim();
+        if (!newName) return showToast('Name cannot be empty');
+        state.name = newName;
+        writeProfileMeta(state.email, { name: newName });
+        var fbU = getFirebaseUser();
+        if (fbU && fbU.updateProfile) {
+          fbU.updateProfile({ displayName: newName }).catch(function () {});
+        }
+        syncNavbarProfile();
+        renderAccountModalBody();
+        showToast('Profile updated');
+      });
+
+      document.getElementById('apibot-copy-email').addEventListener('click', function () {
+        if (navigator.clipboard && state.email) {
+          navigator.clipboard.writeText(state.email).then(function () {
+            showToast('Email copied');
+          }).catch(function () {});
+        }
+      });
+    } else {
+      var hist = readHistory();
+      if (!hist.length) {
+        body.innerHTML = '<div style="text-align:center;padding:30px 10px;color:#94a3b8;font-size:0.88rem;">No scans saved yet. Your completed scans will automatically appear here so you can reuse them anytime without spending tokens again.</div>';
+        return;
+      }
+      var htmlOut = '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">' +
+        '<span style="font-size:0.8rem;color:#94a3b8;">' + hist.length + ' saved scan(s)</span>' +
+        '<button type="button" class="apibot-mini-btn del" id="apibot-clear-hist">Clear All</button></div>';
+
+      for (var h = 0; h < hist.length; h++) {
+        var it = hist[h];
+        htmlOut +=
+          '<div class="apibot-hist-item">' +
+            '<div class="apibot-hist-url">' + escapeHtml(it.url) + '</div>' +
+            '<div class="apibot-hist-meta">' + escapeHtml(it.time) + ' &bull; ' + (it.apiCount || 0) + ' APIs' + (it.stack ? ' &bull; ' + escapeHtml(it.stack) : '') + '</div>' +
+            '<div class="apibot-hist-acts">' +
+              '<button type="button" class="apibot-mini-btn" data-hact="load" data-idx="' + h + '">Load Code</button>' +
+              '<button type="button" class="apibot-mini-btn" data-hact="copy" data-idx="' + h + '">Copy Code</button>' +
+              '<button type="button" class="apibot-mini-btn del" data-hact="del" data-idx="' + h + '">Delete</button>' +
+            '</div>' +
+          '</div>';
+      }
+      body.innerHTML = htmlOut;
+
+      var clrBtn = document.getElementById('apibot-clear-hist');
+      if (clrBtn) {
+        clrBtn.addEventListener('click', function () {
+          saveHistory([]);
+          renderAccountModalBody();
+          showToast('Scan history cleared');
+        });
+      }
+
+      var hBtns = body.querySelectorAll('[data-hact]');
+      for (var k = 0; k < hBtns.length; k++) {
+        hBtns[k].addEventListener('click', function () {
+          var act = this.getAttribute('data-hact');
+          var idx = parseInt(this.getAttribute('data-idx'), 10);
+          var list = readHistory();
+          var item = list[idx];
+          if (!item) return;
+          if (act === 'load') restoreSavedScan(item);
+          if (act === 'copy' && navigator.clipboard) {
+            navigator.clipboard.writeText(item.code || '').then(function () {
+              showToast('Saved code copied');
+            }).catch(function () {});
+          }
+          if (act === 'del') {
+            list.splice(idx, 1);
+            saveHistory(list);
+            renderAccountModalBody();
+            showToast('Removed from history');
+          }
+        });
+      }
+    }
+  }
+
+  function openAccountModal(tab) {
+    activeModalTab = tab || 'profile';
+    var ov = ensureAccountModal();
+    renderAccountModalBody();
+    ov.classList.add('open');
+  }
+
+  // Smart URL auto-https + Enter key scan + Copy feedback
+  function setupSmartHelpers() {
+    var urlInput = document.querySelector('input[type="url"], input[type="text"]');
+    if (urlInput && !urlInput.dataset.apibotSmart) {
+      urlInput.dataset.apibotSmart = '1';
+      function normalizeUrl() {
+        var v = (urlInput.value || '').trim();
+        if (v && !/^https?:\/\//i.test(v) && /^[a-z0-9-]+\.[a-z]{2,}/i.test(v)) {
+          urlInput.value = 'https://' + v;
+        }
+      }
+      urlInput.addEventListener('blur', normalizeUrl);
+      urlInput.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter') {
+          normalizeUrl();
+          var btns = document.querySelectorAll('button');
+          for (var i = 0; i < btns.length; i++) {
+            if (/Scan Website/i.test((btns[i].textContent || '').trim()) && !btns[i].disabled) {
+              btns[i].click();
+              break;
+            }
+          }
+        }
+      });
+    }
+
+    document.addEventListener('click', function (e) {
+      var btn = e.target && e.target.closest ? e.target.closest('button') : null;
+      if (!btn) return;
+      var txt = (btn.textContent || '').trim();
+      if (/Scan Website/i.test(txt)) {
+        var inp = document.querySelector('input[type="url"], input[type="text"]');
+        if (inp) {
+          var v = (inp.value || '').trim();
+          if (v && !/^https?:\/\//i.test(v) && /^[a-z0-9-]+\.[a-z]{2,}/i.test(v)) {
+            inp.value = 'https://' + v;
+          }
+        }
+      }
+      if (/^Copy$/i.test(txt)) {
+        setTimeout(function () { showToast('Code copied to clipboard'); }, 60);
+      }
+    }, true);
+  }
+
+  // Auto-save scan results to Profile History (non-blocking clone)
+  if (!window._apibotFetchHooked && typeof window.fetch === 'function') {
+    window._apibotFetchHooked = true;
+    var origFetch = window.fetch.bind(window);
+    window.fetch = function (input, init) {
+      var reqUrl = typeof input === 'string' ? input : (input && input.url ? input.url : '');
+      var reqBody = init && typeof init.body === 'string' ? init.body : '';
+      return origFetch(input, init).then(function (res) {
+        try {
+          if (res.ok && reqUrl.indexOf('/api/scan') !== -1) {
+            var targetUrl = '';
+            try { targetUrl = (JSON.parse(reqBody || '{}').url || '').trim(); } catch (e) {}
+            res.clone().json().then(function (data) {
+              var code = data.clientCode || data.generatedCode || data.code || '';
+              if (!code && !targetUrl) return;
+              var apis = data.apis || data.endpoints || data.detectedApis || [];
+              var stackArr = data.techStack || data.stack || [];
+              var stackStr = Array.isArray(stackArr) ? stackArr.join(', ') : String(stackArr || '');
+              var list = readHistory();
+              list.unshift({
+                url: targetUrl || data.url || 'Website Scan',
+                apiCount: Array.isArray(apis) ? apis.length : 0,
+                stack: stackStr,
+                code: code,
+                time: new Date().toLocaleString('en-IN', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })
+              });
+              saveHistory(list);
+            }).catch(function () {});
+          }
+        } catch (e) {}
+        return res;
+      });
+    };
+  }
+
+  // Hook into updateAuthUI + Firebase auth state
+  try {
+    if (typeof updateAuthUI === 'function') {
+      var _oldUpdate = updateAuthUI;
+      updateAuthUI = function (isLoggedIn, email, tokens) {
+        state.loggedIn = Boolean(isLoggedIn);
+        if (isLoggedIn) {
+          if (email) state.email = email;
+          if (tokens !== undefined) state.tokens = tokens;
+        } else {
+          state.email = '';
+          state.name = '';
+          state.photoURL = '';
+        }
+        var out = _oldUpdate(isLoggedIn, email, tokens);
+        setTimeout(syncNavbarProfile, 20);
+        return out;
+      };
+    }
+  } catch (e) {}
+
+  if (window.firebase && firebase.apps && firebase.apps.length) {
+    firebase.auth().onAuthStateChanged(function (u) {
+      if (u && u.email) {
+        var meta = readProfileMeta(u.email);
+        writeProfileMeta(u.email, {
+          name: meta.name || u.displayName || deriveDisplayName(u.email),
+          photoURL: u.photoURL || meta.photoURL || '',
+          provider: 'Google Account'
+        });
+        setTimeout(syncNavbarProfile, 50);
+      }
+    });
+  }
+
+  document.addEventListener('click', function (e) {
+    if (!menuOpen) return;
+    var menu = document.getElementById('apibot-profile-menu');
+    var btn = document.getElementById('apibot-prof-btn');
+    if (menu && !menu.contains(e.target) && btn && !btn.contains(e.target)) {
+      closeMenu();
+    }
+  });
+
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') {
+      closeMenu();
+      var ov = document.getElementById('apibot-acct-ov');
+      if (ov) ov.classList.remove('open');
+    }
+  });
+
+  window.addEventListener('resize', function () {
+    if (menuOpen) positionDropdown();
+  });
+
+  setupSmartHelpers();
+  syncNavbarProfile();
+  setTimeout(syncNavbarProfile, 400);
+  setTimeout(syncNavbarProfile, 1200);
+})();
+/* APIBOT_PROFILE_SUITE_END */
