@@ -1,11 +1,12 @@
 ﻿const { chromium } = require('playwright');
 
 async function scanWebsite(targetUrl) {
-  const browser = await chromium.launch({ headless: true });
+  const browser = await chromium.launch({ headless: true, args: ['--no-sandbox', '--disable-setuid-sandbox', '--disable-dev-shm-usage', '--disable-gpu', '--disable-extensions'] });
   const context = await browser.newContext({
     userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36'
   });
   const page = await context.newPage();
+  await page.route('**/*', (r) => ['image', 'stylesheet', 'font', 'media'].includes(r.request().resourceType()) ? r.abort() : r.continue());
   const capturedApis = [];
   const techSet = new Set();
 
@@ -49,9 +50,9 @@ async function scanWebsite(targetUrl) {
 
   try {
     // networkidle ki jagah domcontentloaded use kiya hai taaki heavy sites timeout na hon
-    await page.goto(targetUrl, { waitUntil: 'domcontentloaded', timeout: 30000 }).catch(() => {});
+    await page.goto(targetUrl, { waitUntil: 'domcontentloaded', timeout: 8000 }).catch(() => {});
     // APIs load hone ke liye 5 second ka smart wait
-    await page.waitForTimeout(5000);
+    await page.waitForTimeout(1500);
 
     const pageTech = await page.evaluate(() => {
       const found = [];

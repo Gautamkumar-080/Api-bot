@@ -93,6 +93,7 @@ function updateAuthUI(loggedIn, email = '', tokens = 0) {
 }
 
 async function initApp() {
+  fetch(API_BASE + '/api/health').catch(() => {});
   if (!authToken) return updateAuthUI(false);
   try {
     const res = await fetch(API_BASE + '/api/auth/me', {
