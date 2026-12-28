@@ -9,6 +9,27 @@ const { scanWebsite } = require('./services/scanner');
 const { generateClientCode } = require('./services/aiGenerator');
 
 const app = express();
+
+const ALLOWED_ORIGINS = [
+  'https://api-bot-2bed7.web.app',
+  'https://api-bot-2bed7.firebaseapp.com',
+  'https://api-bot-o1by.onrender.com',
+  'http://localhost:3000',
+  'http://127.0.0.1:3000'
+];
+app.use((req, res, next) => {
+  const origin = req.headers.origin;
+  if (origin && ALLOWED_ORIGINS.includes(origin)) {
+    res.setHeader('Access-Control-Allow-Origin', origin);
+    res.setHeader('Vary', 'Origin');
+  }
+  res.setHeader('Access-Control-Allow-Methods', 'GET,POST,PUT,DELETE,OPTIONS');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type,Authorization');
+  if (req.method === 'OPTIONS') return res.sendStatus(204);
+  next();
+});
+app.get('/api/health', (req, res) => res.json({ ok: true }));
+
 app.use(cors());
 app.use(express.json());
 app.use(express.static(path.join(__dirname, '../frontend')));
@@ -323,4 +344,4 @@ app.post('/api/scan', async (req, res) => {
 });
 
 const PORT = process.env.PORT || 3000;
-app.listen(PORT, () => console.log(`API Bot Live Server running at http://localhost:${PORT}`));
+app.listen(PORT, '0.0.0.0', () => console.log(`API Bot Live Server running at http://localhost:${PORT}`));
