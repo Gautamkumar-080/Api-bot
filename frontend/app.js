@@ -91,16 +91,43 @@ function updateAuthUI(loggedIn, email = '', tokens = 0) {
   }
 }
 
+function setupGoogleButton() {
+  if (!googleClientId || !window.google || !window.google.accounts || !window.google.accounts.id) {
+    return false;
+  }
+  google.accounts.id.initialize({
+    client_id: googleClientId,
+    callback: handleGoogleCredential
+  });
+  const realBtn = document.getElementById('g_id_signin_real');
+  if (realBtn) {
+    realBtn.innerHTML = '';
+    google.accounts.id.renderButton(realBtn, {
+      theme: 'outline',
+      size: 'large',
+      text: 'continue_with',
+      shape: 'rectangular',
+      width: 320
+    });
+    realBtn.style.display = 'flex';
+    realBtn.style.justifyContent = 'center';
+    realBtn.classList.remove('hidden');
+    customGoogleBtn.classList.add('hidden');
+  }
+  return true;
+}
+
 async function initApp() {
   try {
     const cfgRes = await fetch('/api/config');
     const cfg = await cfgRes.json();
-    googleClientId = cfg.googleClientId || '';
-    if (googleClientId && window.google) {
-      google.accounts.id.initialize({
-        client_id: googleClientId,
-        callback: handleGoogleCredential
-      });
+    googleClientId = (cfg.googleClientId || '').trim();
+    if (googleClientId && !setupGoogleButton()) {
+      let tries = 0;
+      const timer = setInterval(() => {
+        tries++;
+        if (setupGoogleButton() || tries >= 25) clearInterval(timer);
+      }, 300);
     }
   } catch {}
 
@@ -119,6 +146,7 @@ async function initApp() {
 initApp();
 
 async function handleGoogleCredential(response) {
+  authError.classList.add('hidden');
   try {
     const res = await fetch('/api/auth/google', {
       method: 'POST',
@@ -126,7 +154,7 @@ async function handleGoogleCredential(response) {
       body: JSON.stringify({ credential: response.credential })
     });
     const data = await res.json();
-    if (!res.ok) throw new Error(data.error);
+    if (!res.ok) throw new Error(data.error || 'Google login failed.');
     authToken = data.token;
     localStorage.setItem('apibot_token', authToken);
     updateAuthUI(true, data.email, data.tokens);
@@ -138,12 +166,11 @@ async function handleGoogleCredential(response) {
 }
 
 customGoogleBtn.addEventListener('click', () => {
-  if (googleClientId && window.google) {
-    google.accounts.id.prompt();
-  } else {
-    authError.textContent = 'Google Login ready! Add GOOGLE_CLIENT_ID in .env to enable 1-click Google Sign-In.';
-    authError.classList.remove('hidden');
-  }
+  if (setupGoogleButton()) return;
+  authError.textContent = googleClientId
+    ? 'Google Sign-In is still loading. Wait a moment and refresh the page.'
+    : 'Google Sign-In is not configured yet. Add GOOGLE_CLIENT_ID in Render Environment.';
+  authError.classList.remove('hidden');
 });
 
 function setAuthMode(signup) {

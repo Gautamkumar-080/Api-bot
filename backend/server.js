@@ -82,7 +82,7 @@ const razorpay = new Razorpay({
 
 // Public Config (Google Client ID if configured)
 app.get('/api/config', (req, res) => {
-  res.json({ googleClientId: process.env.GOOGLE_CLIENT_ID || '' });
+  res.json({ googleClientId: (process.env.GOOGLE_CLIENT_ID || '').trim() });
 });
 
 // Signup (Email + Mobile Number + Password)
@@ -146,12 +146,18 @@ app.post('/api/auth/login', (req, res) => {
   res.json({ token, email: matchedEmail, phone: user.phone || '', tokens: user.tokens });
 });
 
-// Google Direct Login (via Google Identity Services JWT)
-app.post('/api/auth/google', (req, res) => {
+// Google Direct Login (Verified with Google tokeninfo)
+app.post('/api/auth/google', async (req, res) => {
   const { credential } = req.body;
+  const clientId = (process.env.GOOGLE_CLIENT_ID || '').trim();
   if (!credential) return res.status(400).json({ error: 'Missing Google credential.' });
+  if (!clientId) return res.status(500).json({ error: 'GOOGLE_CLIENT_ID is not set on server.' });
   try {
-    const payload = JSON.parse(Buffer.from(credential.split('.')[1], 'base64url').toString('utf8'));
+    const verifyRes = await fetch(`https://oauth2.googleapis.com/tokeninfo?id_token=${encodeURIComponent(credential)}`);
+    const payload = await verifyRes.json();
+    if (!verifyRes.ok || payload.aud !== clientId || String(payload.email_verified) !== 'true') {
+      return res.status(401).json({ error: 'Invalid or unverified Google token.' });
+    }
     const email = (payload.email || '').toLowerCase();
     if (!email) throw new Error('Invalid Google account');
 
