@@ -1754,3 +1754,363 @@ try {
   setTimeout(syncNavbarProfile, 1200);
 })();
 /* APIBOT_PROFILE_SUITE_END */
+
+/* APIBOT_LIVE_UI_START */
+(function () {
+  function injectLiveCss() {
+    if (document.getElementById('apibot-live-ui-css')) return;
+    var st = document.createElement('style');
+    st.id = 'apibot-live-ui-css';
+    st.textContent =
+      '#apibot-bg-canvas{position:fixed;inset:0;width:100vw;height:100vh;z-index:0;pointer-events:none;opacity:0.65;}' +
+      '.apibot-aurora{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden;}' +
+      '.apibot-aurora-orb{position:absolute;border-radius:50%;filter:blur(110px);opacity:0.22;will-change:transform;}' +
+      '.apibot-aurora-1{width:460px;height:460px;top:-120px;left:-80px;background:radial-gradient(circle,#06b6d4,transparent 70%);animation:apibotDriftA 14s ease-in-out infinite alternate;}' +
+      '.apibot-aurora-2{width:520px;height:520px;bottom:-160px;right:-100px;background:radial-gradient(circle,#7c3aed,transparent 70%);animation:apibotDriftB 17s ease-in-out infinite alternate;}' +
+      'body > *:not(#apibot-bg-canvas):not(.apibot-aurora):not(#apibot-entry){position:relative;z-index:1;}' +
+      '.apibot-hero-shimmer{background:linear-gradient(90deg,#38bdf8,#818cf8,#c084fc,#38bdf8) !important;background-size:240% auto !important;-webkit-background-clip:text !important;background-clip:text !important;color:transparent !important;animation:apibotTextFlow 4.5s linear infinite !important;}' +
+      '.apibot-live-pill{display:inline-flex;align-items:center;gap:8px;margin-top:12px;padding:5px 14px;border-radius:999px;background:rgba(15,23,42,0.72);border:1px solid rgba(56,189,248,0.24);backdrop-filter:blur(10px);font-size:0.74rem;font-weight:600;color:#94a3b8;}' +
+      '.apibot-live-dot-g{width:7px;height:7px;border-radius:50%;background:#34d399;box-shadow:0 0 10px #34d399;animation:apibotPulseDot 1.8s ease-in-out infinite;}' +
+      '.apibot-live-pill strong{color:#e2e8f0;font-weight:700;}' +
+      '.apibot-live-sep{color:rgba(148,163,184,0.35);}' +
+      '.apibot-scan-glow{transition:box-shadow 0.3s ease,border-color 0.3s ease !important;}' +
+      '.apibot-scan-glow:focus-within{border-color:rgba(56,189,248,0.65) !important;box-shadow:0 0 0 1px rgba(56,189,248,0.28),0 0 36px rgba(56,189,248,0.18) !important;}' +
+      '.apibot-paste-wrap{display:inline-flex;align-items:center;gap:6px;margin-right:6px;flex-shrink:0;}' +
+      '.apibot-inline-btn{padding:5px 10px;border-radius:8px;border:1px solid rgba(56,189,248,0.28);background:rgba(56,189,248,0.1);color:#7dd3fc;font-size:0.74rem;font-weight:600;cursor:pointer;transition:all 0.16s ease;white-space:nowrap;}' +
+      '.apibot-inline-btn:hover{background:rgba(56,189,248,0.22);color:#fff;border-color:#38bdf8;}' +
+      '.apibot-radar-live{position:relative !important;overflow:visible !important;}' +
+      '.apibot-radar-live::before,.apibot-radar-live::after{content:"";position:absolute;inset:-8px;border-radius:50%;border:1.5px solid rgba(56,189,248,0.45);animation:apibotRadarWave 2.6s cubic-bezier(0.16,1,0.3,1) infinite;pointer-events:none;}' +
+      '.apibot-radar-live::after{animation-delay:1.3s;}' +
+      '.apibot-api-filter{width:100%;box-sizing:border-box;margin:10px 0 8px;padding:8px 12px;border-radius:10px;border:1px solid rgba(148,163,184,0.2);background:rgba(10,15,32,0.72);color:#e2e8f0;font-size:0.8rem;outline:none;transition:border-color 0.2s ease;}' +
+      '.apibot-api-filter:focus{border-color:#38bdf8;}' +
+      '.apibot-code-tools{display:inline-flex;align-items:center;gap:6px;margin-right:6px;}' +
+      '.apibot-code-stat{font-size:0.72rem;color:#94a3b8;padding:4px 9px;border-radius:8px;background:rgba(15,23,42,0.7);border:1px solid rgba(148,163,184,0.16);font-variant-numeric:tabular-nums;}' +
+      '.apibot-panel-fs{position:fixed !important;inset:18px !important;z-index:2147482500 !important;max-width:none !important;width:auto !important;height:calc(100vh - 36px) !important;background:rgba(8,12,26,0.98) !important;border:1px solid rgba(56,189,248,0.5) !important;box-shadow:0 30px 90px rgba(0,0,0,0.85) !important;display:flex !important;flex-direction:column !important;}' +
+      '.apibot-panel-fs pre,.apibot-panel-fs code{max-height:none !important;flex:1 !important;overflow:auto !important;}' +
+      '.apibot-wrap-on{white-space:pre-wrap !important;word-break:break-word !important;}' +
+      '@keyframes apibotDriftA{from{transform:translate(0,0) scale(1)}to{transform:translate(90px,60px) scale(1.16)}}' +
+      '@keyframes apibotDriftB{from{transform:translate(0,0) scale(1)}to{transform:translate(-80px,-70px) scale(1.14)}}' +
+      '@keyframes apibotTextFlow{0%{background-position:0% 50%}100%{background-position:240% 50%}}' +
+      '@keyframes apibotPulseDot{0%,100%{transform:scale(0.9);opacity:0.75}50%{transform:scale(1.25);opacity:1}}' +
+      '@keyframes apibotRadarWave{0%{transform:scale(0.88);opacity:0.75}100%{transform:scale(1.95);opacity:0}}';
+    document.head.appendChild(st);
+  }
+
+  // 1. लाइव इंटरैक्टिव न्यूरल पार्टिकल बैकग्राउंड
+  function initLiveBackground() {
+    if (document.getElementById('apibot-bg-canvas')) return;
+
+    var aurora = document.createElement('div');
+    aurora.className = 'apibot-aurora';
+    aurora.innerHTML = '<div class="apibot-aurora-orb apibot-aurora-1"></div><div class="apibot-aurora-orb apibot-aurora-2"></div>';
+    document.body.insertBefore(aurora, document.body.firstChild);
+
+    var canvas = document.createElement('canvas');
+    canvas.id = 'apibot-bg-canvas';
+    document.body.insertBefore(canvas, aurora.nextSibling);
+
+    var ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    var w = 0, h = 0;
+    var mouse = { x: -999, y: -999 };
+    var count = window.innerWidth < 768 ? 26 : 48;
+    var pts = [];
+
+    function resize() {
+      w = canvas.width = window.innerWidth;
+      h = canvas.height = window.innerHeight;
+    }
+    resize();
+    window.addEventListener('resize', resize);
+    window.addEventListener('mousemove', function (e) {
+      mouse.x = e.clientX;
+      mouse.y = e.clientY;
+    }, { passive: true });
+
+    for (var i = 0; i < count; i++) {
+      pts.push({
+        x: Math.random() * w,
+        y: Math.random() * h,
+        vx: (Math.random() - 0.5) * 0.42,
+        vy: (Math.random() - 0.5) * 0.42,
+        r: Math.random() * 1.6 + 0.9
+      });
+    }
+
+    function draw() {
+      ctx.clearRect(0, 0, w, h);
+      for (var i = 0; i < pts.length; i++) {
+        var p = pts[i];
+        p.x += p.vx;
+        p.y += p.vy;
+        if (p.x < 0 || p.x > w) p.vx *= -1;
+        if (p.y < 0 || p.y > h) p.vy *= -1;
+
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(56, 189, 248, 0.55)';
+        ctx.fill();
+
+        for (var j = i + 1; j < pts.length; j++) {
+          var q = pts[j];
+          var dx = p.x - q.x;
+          var dy = p.y - q.y;
+          var d = Math.sqrt(dx * dx + dy * dy);
+          if (d < 135) {
+            ctx.beginPath();
+            ctx.moveTo(p.x, p.y);
+            ctx.lineTo(q.x, q.y);
+            ctx.strokeStyle = 'rgba(99, 102, 241, ' + ((1 - d / 135) * 0.22).toFixed(3) + ')';
+            ctx.lineWidth = 0.8;
+            ctx.stroke();
+          }
+        }
+
+        var mdx = p.x - mouse.x;
+        var mdy = p.y - mouse.y;
+        var md = Math.sqrt(mdx * mdx + mdy * mdy);
+        if (md < 160) {
+          ctx.beginPath();
+          ctx.moveTo(p.x, p.y);
+          ctx.lineTo(mouse.x, mouse.y);
+          ctx.strokeStyle = 'rgba(56, 189, 248, ' + ((1 - md / 160) * 0.35).toFixed(3) + ')';
+          ctx.lineWidth = 0.9;
+          ctx.stroke();
+        }
+      }
+      requestAnimationFrame(draw);
+    }
+    requestAnimationFrame(draw);
+  }
+
+  // 2. हीरो टाइटल शिमर + लाइव इंजन स्टेटस बार
+  function enhanceHeroAndStatus() {
+    var h1 = document.querySelector('h1');
+    if (h1) {
+      var sp = h1.querySelector('span');
+      if (sp) sp.classList.add('apibot-hero-shimmer');
+    }
+
+    if (!document.getElementById('apibot-live-pill')) {
+      var subtitle = null;
+      var ps = document.querySelectorAll('p');
+      for (var i = 0; i < ps.length; i++) {
+        if (/Turn any website into a ready-to-use API client/i.test(ps[i].textContent || '')) {
+          subtitle = ps[i];
+          break;
+        }
+      }
+      if (subtitle && subtitle.parentElement) {
+        var wrap = document.createElement('div');
+        wrap.style.textAlign = 'center';
+        wrap.innerHTML =
+          '<div id="apibot-live-pill" class="apibot-live-pill">' +
+            '<span class="apibot-live-dot-g"></span>' +
+            '<span>Engine: <strong id="apibot-eng-st">Online</strong></span>' +
+            '<span class="apibot-live-sep">|</span>' +
+            '<span>Latency: <strong id="apibot-eng-ms">-- ms</strong></span>' +
+            '<span class="apibot-live-sep">|</span>' +
+            '<span>Mode: <strong>Stealth Intercept</strong></span>' +
+          '</div>';
+        subtitle.insertAdjacentElement('afterend', wrap);
+
+        var t0 = performance.now();
+        var base = typeof API_BASE !== 'undefined' ? API_BASE : 'https://api-bot-o1by.onrender.com';
+        fetch(base + '/api/health')
+          .then(function (r) {
+            var ms = Math.round(performance.now() - t0);
+            var msEl = document.getElementById('apibot-eng-ms');
+            var stEl = document.getElementById('apibot-eng-st');
+            if (msEl) msEl.textContent = ms + ' ms';
+            if (stEl) stEl.textContent = r.ok ? 'Ready' : 'Waking';
+          })
+          .catch(function () {
+            var stEl = document.getElementById('apibot-eng-st');
+            if (stEl) stEl.textContent = 'Waking Up';
+          });
+      }
+    }
+  }
+
+  // 3. सर्च बार में 1-क्लिक Paste और Clear बटन + फोकस ग्लो
+  function enhanceSearchBar() {
+    var urlInput = document.querySelector('input[type="url"], input[type="text"]');
+    if (!urlInput || urlInput.dataset.apibotLiveBar) return;
+    urlInput.dataset.apibotLiveBar = '1';
+
+    var box = urlInput.parentElement;
+    if (box) {
+      box.classList.add('apibot-scan-glow');
+      if (box.parentElement) box.parentElement.classList.add('apibot-scan-glow');
+
+      var ctrl = document.createElement('div');
+      ctrl.className = 'apibot-paste-wrap';
+      ctrl.innerHTML =
+        '<button type="button" class="apibot-inline-btn" id="apibot-paste-btn" title="Paste URL">Paste</button>' +
+        '<button type="button" class="apibot-inline-btn" id="apibot-clear-btn" title="Clear" style="display:none;">&times;</button>';
+      urlInput.insertAdjacentElement('afterend', ctrl);
+
+      var pasteBtn = document.getElementById('apibot-paste-btn');
+      var clearBtn = document.getElementById('apibot-clear-btn');
+
+      function syncClear() {
+        if (clearBtn) clearBtn.style.display = (urlInput.value || '').trim() ? 'inline-block' : 'none';
+      }
+      urlInput.addEventListener('input', syncClear);
+      syncClear();
+
+      pasteBtn.addEventListener('click', function () {
+        if (navigator.clipboard && navigator.clipboard.readText) {
+          navigator.clipboard.readText().then(function (txt) {
+            if (txt && txt.trim()) {
+              urlInput.value = txt.trim();
+              urlInput.dispatchEvent(new Event('input', { bubbles: true }));
+              urlInput.focus();
+            }
+          }).catch(function () {
+            urlInput.focus();
+          });
+        } else {
+          urlInput.focus();
+        }
+      });
+
+      clearBtn.addEventListener('click', function () {
+        urlInput.value = '';
+        syncClear();
+        urlInput.focus();
+      });
+    }
+  }
+
+  // 4. Detected APIs में लाइव रडार पल्स + क्विक सर्च फ़िल्टर
+  function enhanceApiPanel() {
+    var nodes = document.querySelectorAll('h2,h3,div,span');
+    var apiHeader = null;
+    for (var i = 0; i < nodes.length; i++) {
+      if (nodes[i].children.length === 0 && /^Detected APIs$/i.test((nodes[i].textContent || '').trim())) {
+        apiHeader = nodes[i];
+        break;
+      }
+    }
+    if (!apiHeader) return;
+
+    var panel = apiHeader.parentElement;
+    if (panel && panel.parentElement) panel = panel.parentElement;
+    if (!panel) return;
+
+    // खाली स्टेट के सैटेलाइट आइकन पर रडार पल्स
+    var svgs = panel.querySelectorAll('svg');
+    for (var s = 0; s < svgs.length; s++) {
+      var p = svgs[s].parentElement;
+      if (p && p.offsetWidth >= 36 && p.offsetWidth <= 90) {
+        p.classList.add('apibot-radar-live');
+        break;
+      }
+    }
+
+    if (!document.getElementById('apibot-api-filter')) {
+      var headerRow = apiHeader.parentElement;
+      var filter = document.createElement('input');
+      filter.id = 'apibot-api-filter';
+      filter.type = 'text';
+      filter.className = 'apibot-api-filter';
+      filter.placeholder = 'Filter detected endpoints (e.g. /users, /auth)...';
+      headerRow.insertAdjacentElement('afterend', filter);
+
+      filter.addEventListener('input', function () {
+        var q = (filter.value || '').trim().toLowerCase();
+        var items = panel.querySelectorAll('li, [class*="api-item"], [class*="endpoint"]');
+        for (var k = 0; k < items.length; k++) {
+          var txt = (items[k].textContent || '').toLowerCase();
+          items[k].style.display = !q || txt.indexOf(q) !== -1 ? '' : 'none';
+        }
+      });
+    }
+  }
+
+  // 5. Generated API Client में Word Wrap, Fullscreen और Live Line Counter
+  function enhanceCodePanel() {
+    var btns = document.querySelectorAll('button');
+    var copyBtn = null;
+    for (var i = 0; i < btns.length; i++) {
+      if (/^Copy$/i.test((btns[i].textContent || '').trim())) {
+        copyBtn = btns[i];
+        break;
+      }
+    }
+    if (!copyBtn || document.getElementById('apibot-code-tools')) return;
+
+    var btnGroup = copyBtn.parentElement;
+    var panel = btnGroup;
+    while (panel && !panel.querySelector('pre, code')) {
+      panel = panel.parentElement;
+    }
+    if (!panel) return;
+
+    var codeEl = panel.querySelector('pre code') || panel.querySelector('pre');
+    var tools = document.createElement('div');
+    tools.id = 'apibot-code-tools';
+    tools.className = 'apibot-code-tools';
+    tools.innerHTML =
+      '<span class="apibot-code-stat" id="apibot-line-stat">1 line</span>' +
+      '<button type="button" class="apibot-inline-btn" id="apibot-wrap-btn">Wrap</button>' +
+      '<button type="button" class="apibot-inline-btn" id="apibot-fs-btn">Expand</button>';
+    btnGroup.insertBefore(tools, copyBtn);
+
+    function updateLineCount() {
+      var stat = document.getElementById('apibot-line-stat');
+      if (!stat || !codeEl) return;
+      var txt = (codeEl.textContent || '').trim();
+      var lines = txt ? txt.split(/\r?\n/).length : 0;
+      stat.textContent = lines + (lines === 1 ? ' line' : ' lines');
+    }
+    updateLineCount();
+
+    if (codeEl) {
+      var mo = new MutationObserver(updateLineCount);
+      mo.observe(codeEl, { childList: true, subtree: true, characterData: true });
+    }
+
+    var wrapBtn = document.getElementById('apibot-wrap-btn');
+    wrapBtn.addEventListener('click', function () {
+      if (!codeEl) return;
+      var on = codeEl.classList.toggle('apibot-wrap-on');
+      if (codeEl.parentElement && codeEl.parentElement.tagName === 'PRE') {
+        codeEl.parentElement.classList.toggle('apibot-wrap-on', on);
+      }
+      wrapBtn.textContent = on ? 'No Wrap' : 'Wrap';
+    });
+
+    var fsBtn = document.getElementById('apibot-fs-btn');
+    fsBtn.addEventListener('click', function () {
+      var isFs = panel.classList.toggle('apibot-panel-fs');
+      fsBtn.textContent = isFs ? 'Close' : 'Expand';
+    });
+
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && panel.classList.contains('apibot-panel-fs')) {
+        panel.classList.remove('apibot-panel-fs');
+        fsBtn.textContent = 'Expand';
+      }
+    });
+  }
+
+  function bootLiveUi() {
+    injectLiveCss();
+    initLiveBackground();
+    enhanceHeroAndStatus();
+    enhanceSearchBar();
+    enhanceApiPanel();
+    enhanceCodePanel();
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', bootLiveUi);
+  } else {
+    bootLiveUi();
+  }
+  setTimeout(bootLiveUi, 350);
+})();
+/* APIBOT_LIVE_UI_END */
