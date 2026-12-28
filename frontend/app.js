@@ -48,7 +48,7 @@ const authPassword = document.getElementById('authPassword');
 const togglePassBtn = document.getElementById('togglePassBtn');
 const customGoogleBtn = document.getElementById('customGoogleBtn');
 
-let authToken = localStorage.getItem('apibot_token') || null;
+let authToken = localStorage.getItem('apinivro_token') || null;
 let currentEmail = null;
 let isSignupMode = false;
 let currentAbortController = null;
@@ -82,7 +82,7 @@ function updateAuthUI(loggedIn, email = '', tokens = 0) {
   } else {
     currentEmail = null;
     authToken = null;
-    localStorage.removeItem('apibot_token');
+    localStorage.removeItem('apinivro_token');
     guestBadge.classList.remove('hidden');
     userEmailDisplay.classList.add('hidden');
     tokenBadge.classList.add('hidden');
@@ -99,13 +99,13 @@ let fbSyncPromise = null;
 function saveUserCache(email, tokens) {
   if (!email) return;
   try {
-    localStorage.setItem('apibot_user', JSON.stringify({ email: email, tokens: tokens }));
+    localStorage.setItem('apinivro_user', JSON.stringify({ email: email, tokens: tokens }));
   } catch {}
 }
 
 function readUserCache() {
   try {
-    const raw = localStorage.getItem('apibot_user');
+    const raw = localStorage.getItem('apinivro_user');
     return raw ? JSON.parse(raw) : null;
   } catch {
     return null;
@@ -114,8 +114,8 @@ function readUserCache() {
 
 function clearUserCache() {
   try {
-    localStorage.removeItem('apibot_user');
-    localStorage.removeItem('apibot_token');
+    localStorage.removeItem('apinivro_user');
+    localStorage.removeItem('apinivro_token');
   } catch {}
   authToken = '';
 }
@@ -162,7 +162,7 @@ async function syncFirebaseToBackend(fbUser, retryCount) {
       const data = await res.json();
       if (manualLogout) return false;
       authToken = data.token;
-      localStorage.setItem('apibot_token', authToken);
+      localStorage.setItem('apinivro_token', authToken);
       saveUserCache(data.email, data.tokens);
       updateAuthUI(true, data.email, data.tokens);
       return true;
@@ -281,7 +281,7 @@ customGoogleBtn.addEventListener('click', async () => {
     if (!res.ok) throw new Error(data.error || 'Google login failed.');
 
     authToken = data.token;
-    localStorage.setItem('apibot_token', authToken);
+    localStorage.setItem('apinivro_token', authToken);
     saveUserCache(data.email, data.tokens);
     updateAuthUI(true, data.email, data.tokens);
     authModal.classList.add('hidden');
@@ -365,7 +365,7 @@ authForm.addEventListener('submit', async (e) => {
     if (!res.ok) throw new Error(data.error || 'Authentication failed');
 
     authToken = data.token;
-    localStorage.setItem('apibot_token', authToken);
+    localStorage.setItem('apinivro_token', authToken);
     updateAuthUI(true, data.email, data.tokens);
     authModal.classList.add('hidden');
     authForm.reset();
@@ -401,7 +401,7 @@ document.querySelectorAll('.buy-plan-btn').forEach(btn => {
         key: order.keyId,
         amount: order.amount,
         currency: order.currency,
-        name: 'API Bot',
+        name: 'ApiNivro',
         description: `${order.planName} (${order.tokens} Tokens)`,
         order_id: order.orderId,
         prefill: { email: order.email, contact: order.phone || '' },
@@ -993,7 +993,7 @@ try {
 /* APIBOT_LOGIN_ANIM_START */
 (function () {
   var authIntentAt = 0;
-  var prevLoggedIn = Boolean(localStorage.getItem('apibot_token'));
+  var prevLoggedIn = Boolean(localStorage.getItem('apinivro_token'));
 
   function ensureLoginAnimCss() {
     if (document.getElementById('apibot-login-anim-css')) return;
@@ -1034,7 +1034,7 @@ try {
             '</svg>' +
           '</div>' +
         '</div>' +
-        '<div class="apibot-wlc-title">Welcome to API Bot</div>' +
+        '<div class="apibot-wlc-title">Welcome to ApiNivro</div>' +
         '<div class="apibot-wlc-email" id="apibot-wlc-email"></div>' +
       '</div>';
     document.body.appendChild(ov);
@@ -1267,9 +1267,9 @@ try {
   function readStateFromDOM() {
     var cached = null;
     try {
-      cached = JSON.parse(localStorage.getItem('apibot_user') || 'null');
+      cached = JSON.parse(localStorage.getItem('apinivro_user') || 'null');
     } catch (e) {}
-    var hasTok = Boolean(localStorage.getItem('apibot_token'));
+    var hasTok = Boolean(localStorage.getItem('apinivro_token'));
     var fbUser = getFirebaseUser();
 
     if (cached && cached.email && hasTok) {
@@ -1761,7 +1761,7 @@ try {
   var st = document.createElement('style');
   st.id = 'apibot-clean-anim-css';
   st.textContent =
-    /* 1. हीरो टाइटल (API Bot) लाइव कलर फ्लो + नियोन ग्लो */
+    /* 1. हीरो टाइटल (ApiNivro) लाइव कलर फ्लो + नियोन ग्लो */
     'h1, .hero h1 { animation: apibotTitleGlow 3.2s ease-in-out infinite alternate; }' +
     'h1 span, .hero h1 span {' +
       'background: linear-gradient(90deg, #38bdf8, #818cf8, #c084fc, #f472b6, #38bdf8) !important;' +
@@ -2061,7 +2061,7 @@ try {
       var snippets = [
         [
           { c: 'cm', t: '// 1. Intercepting live JSON endpoints...' },
-          { c: 'kw', t: 'const ' }, { c: '', t: 'client = ' }, { c: 'kw', t: 'await ' }, { c: 'fn', t: 'APIBot.scan' }, { c: '', t: '(' }, { c: 'str', t: '"https://target-site.com"' }, { c: '', t: ');' },
+          { c: 'kw', t: 'const ' }, { c: '', t: 'client = ' }, { c: 'kw', t: 'await ' }, { c: 'fn', t: 'ApiNivro.scan' }, { c: '', t: '(' }, { c: 'str', t: '"https://target-site.com"' }, { c: '', t: ');' },
           { c: 'cm', t: '// 2. Auto-detecting headers, auth & payload...' },
           { c: 'kw', t: 'const ' }, { c: '', t: 'data = ' }, { c: 'kw', t: 'await ' }, { c: 'fn', t: 'client.fetchEndpoints' }, { c: '', t: '();' },
           { c: 'fn', t: 'console.log' }, { c: '', t: '(' }, { c: 'str', t: '"Ready-to-use API client generated"' }, { c: '', t: ', data);' }
