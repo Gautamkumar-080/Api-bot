@@ -476,7 +476,7 @@
     </div>
   </div>
 
-  <script src="app.js?v=1798448317072"></script>
+  <script src="app.js?v=1798448442374"></script>
 
 <!-- APIBOT_CLEAN_V2_START -->
 <style id="apibot-v2-style">
@@ -608,5 +608,106 @@
 })();
 </script>
 <!-- APIBOT_CLEAN_V2_END -->
+
+<!-- APINIVRO_PLACEHOLDER_LIVE_START -->
+<style id="apinivro-ph-live-css">
+  @keyframes nivroPhCursor {
+    0%, 49% { opacity: 1; }
+    50%, 100% { opacity: 0; }
+  }
+  @keyframes nivroPhGlow {
+    0%, 100% {
+      text-shadow: 0 0 8px rgba(56, 189, 248, 0.25);
+      border-color: rgba(56, 189, 248, 0.22);
+    }
+    50% {
+      text-shadow: 0 0 18px rgba(129, 140, 248, 0.55);
+      border-color: rgba(129, 140, 248, 0.45);
+    }
+  }
+  .nivro-live-ph-wrap {
+    display: inline-flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 2px;
+    padding: 4px 10px;
+    border-radius: 8px;
+    background: rgba(15, 23, 42, 0.55);
+    border: 1px solid rgba(56, 189, 248, 0.25);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 0.85rem;
+    line-height: 1.5;
+    color: #93c5fd;
+    animation: nivroPhGlow 2.8s ease-in-out infinite;
+  }
+  .nivro-live-ph-cursor {
+    display: inline-block;
+    width: 7px;
+    height: 14px;
+    margin-left: 3px;
+    background: linear-gradient(180deg, #38bdf8, #c084fc);
+    box-shadow: 0 0 10px rgba(56, 189, 248, 0.8);
+    animation: nivroPhCursor 0.85s steps(1) infinite;
+  }
+</style>
+<script>
+(function () {
+  var targetText = '// Your generated API client code will appear here after scanning...';
+
+  function findPlaceholderNode() {
+    var nodes = document.querySelectorAll('pre, code, p, div, span');
+    for (var i = 0; i < nodes.length; i++) {
+      var n = nodes[i];
+      var txt = (n.textContent || '').trim();
+      if (txt === targetText && n.children.length === 0) {
+        return n;
+      }
+    }
+    return null;
+  }
+
+  function mountLivePlaceholder() {
+    var host = findPlaceholderNode();
+    if (!host) return;
+    if (document.getElementById('nivro-live-ph')) return;
+
+    host.style.display = 'none';
+
+    var box = document.createElement('div');
+    box.id = 'nivro-live-ph';
+    box.className = 'nivro-live-ph-wrap';
+    box.innerHTML = '<span id="nivro-ph-chars"></span><span class="nivro-live-ph-cursor"></span>';
+
+    if (host.parentNode) {
+      host.parentNode.insertBefore(box, host);
+    }
+
+    var idx = 0;
+    function typeStep() {
+      var el = document.getElementById('nivro-ph-chars');
+      if (!el) return;
+      if (idx <= targetText.length) {
+        el.textContent = targetText.slice(0, idx);
+        idx++;
+        setTimeout(typeStep, 34);
+      } else {
+        setTimeout(function () {
+          idx = 0;
+          typeStep();
+        }, 2200);
+      }
+    }
+    typeStep();
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', mountLivePlaceholder);
+  } else {
+    mountLivePlaceholder();
+  }
+  setTimeout(mountLivePlaceholder, 400);
+})();
+</script>
+<!-- APINIVRO_PLACEHOLDER_LIVE_END -->
 </body>
 </html>
