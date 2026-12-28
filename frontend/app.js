@@ -358,7 +358,7 @@ async function startScan() {
 
     apiCount.textContent = data.apis.length;
     if (data.apis.length === 0) {
-      endpointsList.innerHTML = '<div class="empty-state"><div class="empty-icon">🔍</div><p>No public JSON APIs detected</p><span>Try pokeapi.co or reqres.in</span></div>';
+      endpointsList.innerHTML = '<div class="empty-state"><div class="empty-icon">🔍</div><p>No public JSON APIs detected</p><span>Enter any website URL to scan</span></div>';
     } else {
       endpointsList.innerHTML = data.apis.map(api => `
         <div class="endpoint-item">
@@ -622,3 +622,238 @@ downloadBtn.addEventListener('click', () => {
   syncState();
 })();
 /* APIBOT_PRO_TIMER_JS_END */
+
+/* APIBOT_UI_UPGRADE_START */
+(function () {
+  function injectPremiumStyles() {
+    if (document.getElementById('apibot-premium-ui-css')) return;
+    var st = document.createElement('style');
+    st.id = 'apibot-premium-ui-css';
+    st.textContent =
+      '.apibot-pro-modal{' +
+        'position:relative !important;' +
+        'background:linear-gradient(160deg,rgba(15,23,42,0.97) 0%,rgba(8,12,28,0.99) 100%) !important;' +
+        'border:1px solid rgba(99,102,241,0.32) !important;' +
+        'border-radius:24px !important;' +
+        'box-shadow:0 28px 80px rgba(0,0,0,0.72),0 0 0 1px rgba(56,189,248,0.12),0 0 50px rgba(56,189,248,0.12) !important;' +
+        'backdrop-filter:blur(22px) !important;' +
+        'overflow:hidden !important;' +
+        'padding:34px 30px 28px !important;' +
+        'max-width:740px !important;' +
+        'width:92% !important;' +
+        'animation:apibotModalIn 0.28s cubic-bezier(0.22,1,0.36,1) !important;' +
+      '}' +
+      '.apibot-pro-modal::before{' +
+        'content:"";position:absolute;top:0;left:0;right:0;height:3px;' +
+        'background:linear-gradient(90deg,#38bdf8,#818cf8,#c084fc,#38bdf8);' +
+        'background-size:220% 100%;animation:apibotGradFlow 4s linear infinite;' +
+      '}' +
+      '.apibot-pro-modal::after{' +
+        'content:"";position:absolute;top:-110px;left:50%;transform:translateX(-50%);' +
+        'width:360px;height:200px;border-radius:50%;pointer-events:none;' +
+        'background:radial-gradient(circle,rgba(56,189,248,0.18) 0%,rgba(129,140,248,0.08) 50%,transparent 72%);' +
+      '}' +
+      '.apibot-store-pill{' +
+        'display:inline-flex;align-items:center;gap:6px;margin:0 auto 12px;' +
+        'padding:5px 14px;border-radius:999px;font-size:0.7rem;font-weight:700;' +
+        'letter-spacing:0.12em;text-transform:uppercase;color:#7dd3fc;' +
+        'background:rgba(56,189,248,0.1);border:1px solid rgba(56,189,248,0.28);' +
+      '}' +
+      '.apibot-pro-header{text-align:center;position:relative;z-index:1;margin-bottom:24px;}' +
+      '.apibot-pro-grid{' +
+        'display:grid !important;grid-template-columns:repeat(2,minmax(0,1fr)) !important;' +
+        'gap:18px !important;position:relative;z-index:1;' +
+      '}' +
+      '@media(max-width:640px){.apibot-pro-grid{grid-template-columns:1fr !important;}}' +
+      '.apibot-plan-card{' +
+        'position:relative !important;border-radius:18px !important;padding:24px 22px !important;' +
+        'background:linear-gradient(180deg,rgba(22,31,56,0.78) 0%,rgba(13,19,38,0.92) 100%) !important;' +
+        'border:1px solid rgba(148,163,184,0.18) !important;' +
+        'transition:transform 0.25s ease,border-color 0.25s ease,box-shadow 0.25s ease !important;' +
+        'display:flex !important;flex-direction:column !important;justify-content:space-between !important;' +
+      '}' +
+      '.apibot-plan-card:hover{' +
+        'transform:translateY(-4px) !important;border-color:rgba(56,189,248,0.45) !important;' +
+        'box-shadow:0 16px 36px rgba(0,0,0,0.42),0 0 24px rgba(56,189,248,0.12) !important;' +
+      '}' +
+      '.apibot-plan-pro{' +
+        'background:linear-gradient(165deg,rgba(26,38,76,0.92) 0%,rgba(16,22,48,0.96) 100%) !important;' +
+        'border:1.5px solid rgba(56,189,248,0.65) !important;' +
+        'box-shadow:0 14px 40px rgba(56,189,248,0.14),inset 0 1px 0 rgba(255,255,255,0.08) !important;' +
+      '}' +
+      '.apibot-plan-pro:hover{' +
+        'border-color:#7dd3fc !important;' +
+        'box-shadow:0 20px 48px rgba(99,102,241,0.28),0 0 32px rgba(56,189,248,0.22) !important;' +
+      '}' +
+      '.apibot-rate-chip{' +
+        'display:inline-flex;align-items:center;gap:5px;width:fit-content;' +
+        'margin:6px 0 14px;padding:4px 10px;border-radius:999px;font-size:0.72rem;font-weight:600;' +
+        'color:#94a3b8;background:rgba(148,163,184,0.1);border:1px solid rgba(148,163,184,0.18);' +
+      '}' +
+      '.apibot-plan-pro .apibot-rate-chip{' +
+        'color:#34d399;background:rgba(52,211,153,0.12);border-color:rgba(52,211,153,0.32);' +
+      '}' +
+      '.apibot-plan-card button{' +
+        'position:relative !important;overflow:hidden !important;border-radius:12px !important;' +
+        'padding:13px 18px !important;font-weight:700 !important;letter-spacing:0.01em !important;' +
+        'transition:transform 0.2s ease,box-shadow 0.2s ease,filter 0.2s ease !important;' +
+      '}' +
+      '.apibot-plan-card button:hover{transform:translateY(-1px) !important;filter:brightness(1.08) !important;}' +
+      '.apibot-plan-pro button{' +
+        'background:linear-gradient(90deg,#06b6d4 0%,#3b82f6 50%,#8b5cf6 100%) !important;' +
+        'box-shadow:0 8px 24px rgba(59,130,246,0.4) !important;' +
+      '}' +
+      '.apibot-plan-pro button::after{' +
+        'content:"";position:absolute;top:0;left:-80%;width:55%;height:100%;' +
+        'background:linear-gradient(120deg,transparent,rgba(255,255,255,0.28),transparent);' +
+        'animation:apibotBtnShine 3.2s ease-in-out infinite;' +
+      '}' +
+      '.apibot-trust-bar{' +
+        'display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:14px;' +
+        'margin-top:22px;padding-top:16px;border-top:1px solid rgba(148,163,184,0.14);' +
+        'position:relative;z-index:1;' +
+      '}' +
+      '.apibot-trust-item{' +
+        'display:inline-flex;align-items:center;gap:6px;font-size:0.76rem;font-weight:500;color:#94a3b8;' +
+      '}' +
+      '.apibot-trust-dot{width:6px;height:6px;border-radius:50%;background:#38bdf8;box-shadow:0 0 8px #38bdf8;}' +
+      '@keyframes apibotModalIn{from{opacity:0;transform:scale(0.95) translateY(10px)}to{opacity:1;transform:scale(1) translateY(0)}}' +
+      '@keyframes apibotGradFlow{0%{background-position:0% 50%}100%{background-position:220% 50%}}' +
+      '@keyframes apibotBtnShine{0%,65%{left:-80%}100%{left:140%}}';
+    document.head.appendChild(st);
+  }
+
+  function findLeafByRegex(root, rx) {
+    var nodes = (root || document).querySelectorAll('h1,h2,h3,h4,p,div,span,small,button,a');
+    for (var i = 0; i < nodes.length; i++) {
+      var n = nodes[i];
+      if (n.children.length === 0 && rx.test((n.textContent || '').trim())) return n;
+    }
+    return null;
+  }
+
+  function removeExampleSites() {
+    var poke = findLeafByRegex(document, /^pokeapi.co$/i);
+    if (poke) {
+      var row = poke;
+      while (row.parentElement && !row.parentElement.querySelector('input')) {
+        if ((row.parentElement.textContent || '').length > 180) break;
+        row = row.parentElement;
+      }
+      if (!row.querySelector('input')) row.remove();
+    }
+
+    var tryLbl = findLeafByRegex(document, /^Try examples:?$/i);
+    if (tryLbl && tryLbl.parentElement && !tryLbl.parentElement.querySelector('input')) {
+      tryLbl.parentElement.remove();
+    }
+
+    var allLeaf = document.querySelectorAll('p,div,span,small');
+    for (var i = 0; i < allLeaf.length; i++) {
+      var t = (allLeaf[i].textContent || '').trim();
+      if (allLeaf[i].children.length === 0 && /Try pokeapi.co/i.test(t)) {
+        allLeaf[i].remove();
+      }
+    }
+
+    var urlInput = document.querySelector('input[type="url"], input[type="text"]');
+    if (urlInput && /pokeapi|reqres|coingecko/i.test(urlInput.placeholder || '')) {
+      urlInput.placeholder = 'https://your-target-website.com';
+    }
+  }
+
+  function upgradePaymentModal() {
+    injectPremiumStyles();
+    var titleEl = findLeafByRegex(document, /Upgrade Your Scan Tokens/i);
+    var starterEl = findLeafByRegex(document, /^Starter Pack$/i);
+    var proEl = findLeafByRegex(document, /^Pro Pack$/i);
+    if (!titleEl || !starterEl || !proEl) return;
+
+    var starterCard = starterEl;
+    while (starterCard.parentElement && !starterCard.parentElement.contains(proEl)) {
+      starterCard = starterCard.parentElement;
+    }
+    var proCard = proEl;
+    while (proCard.parentElement && !proCard.parentElement.contains(starterEl)) {
+      proCard = proCard.parentElement;
+    }
+    var grid = starterCard.parentElement;
+    if (!grid) return;
+
+    var modalBox = grid;
+    while (modalBox && !modalBox.contains(titleEl)) {
+      modalBox = modalBox.parentElement;
+    }
+    if (!modalBox || modalBox.dataset.apibotUpgraded === '1') return;
+    modalBox.dataset.apibotUpgraded = '1';
+
+    modalBox.classList.add('apibot-pro-modal');
+    grid.classList.add('apibot-pro-grid');
+    starterCard.classList.add('apibot-plan-card');
+    proCard.classList.add('apibot-plan-card', 'apibot-plan-pro');
+
+    // Razorpay / UPI / Cards / NetBanking / Wallets टेक्स्ट हटाना
+    var leaves = modalBox.querySelectorAll('p,div,span,small');
+    for (var i = 0; i < leaves.length; i++) {
+      var el = leaves[i];
+      if (el.children.length > 0) continue;
+      var txt = (el.textContent || '').trim();
+      if (/Razorpay|Wallets/i.test(txt)) {
+        el.remove();
+      } else if (/UPI,s*Cards|NetBanking/i.test(txt)) {
+        el.textContent = 'Each scan uses 1 token. Instant activation on your account.';
+      }
+    }
+
+    // प्रीमियम बैज हेडिंग के ऊपर
+    if (!modalBox.querySelector('.apibot-store-pill')) {
+      var pillWrap = document.createElement('div');
+      pillWrap.style.textAlign = 'center';
+      pillWrap.innerHTML = '<span class="apibot-store-pill">&#9889; Token Store</span>';
+      titleEl.parentElement.insertBefore(pillWrap, titleEl);
+    }
+
+    // प्रति-स्कैन वैल्यू चिप्स (Starter व Pro कार्ड में)
+    if (!starterCard.querySelector('.apibot-rate-chip')) {
+      var sChip = document.createElement('div');
+      sChip.className = 'apibot-rate-chip';
+      sChip.textContent = '₹6 per scan • Quick Start';
+      starterEl.insertAdjacentElement('afterend', sChip);
+    }
+    if (!proCard.querySelector('.apibot-rate-chip')) {
+      var pChip = document.createElement('div');
+      pChip.className = 'apibot-rate-chip';
+      pChip.textContent = 'Save 33% • ₹4 per scan';
+      proEl.insertAdjacentElement('afterend', pChip);
+    }
+
+    // क्लीन बॉटम ट्रस्ट बार (बिना किसी पेमेंट गेटवे या UPI/Card नाम के)
+    if (!modalBox.querySelector('.apibot-trust-bar')) {
+      var bar = document.createElement('div');
+      bar.className = 'apibot-trust-bar';
+      bar.innerHTML =
+        '<span class="apibot-trust-item"><span class="apibot-trust-dot"></span>Instant Activation</span>' +
+        '<span class="apibot-trust-item"><span class="apibot-trust-dot"></span>Tokens Never Expire</span>' +
+        '<span class="apibot-trust-item"><span class="apibot-trust-dot"></span>Encrypted Checkout</span>';
+      modalBox.appendChild(bar);
+    }
+  }
+
+  function applyAll() {
+    removeExampleSites();
+    upgradePaymentModal();
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', applyAll);
+  } else {
+    applyAll();
+  }
+  setTimeout(applyAll, 300);
+
+  var obs = new MutationObserver(removeExampleSites);
+  if (document.body) {
+    obs.observe(document.body, { childList: true, subtree: true });
+  }
+})();
+/* APIBOT_UI_UPGRADE_END */
