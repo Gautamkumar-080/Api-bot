@@ -1,3 +1,4 @@
+const API_BASE = (location.hostname.endsWith('web.app') || location.hostname.endsWith('firebaseapp.com')) ? 'https://api-bot-o1by.onrender.com' : '';
 ﻿const scanBtn = document.getElementById('scanBtn');
 const copyBtn = document.getElementById('copyBtn');
 const downloadBtn = document.getElementById('downloadBtn');
@@ -91,49 +92,10 @@ function updateAuthUI(loggedIn, email = '', tokens = 0) {
   }
 }
 
-function setupGoogleButton() {
-  if (!googleClientId || !window.google || !window.google.accounts || !window.google.accounts.id) {
-    return false;
-  }
-  google.accounts.id.initialize({
-    client_id: googleClientId,
-    callback: handleGoogleCredential
-  });
-  const realBtn = document.getElementById('g_id_signin_real');
-  if (realBtn) {
-    realBtn.innerHTML = '';
-    google.accounts.id.renderButton(realBtn, {
-      theme: 'outline',
-      size: 'large',
-      text: 'continue_with',
-      shape: 'rectangular',
-      width: 320
-    });
-    realBtn.style.display = 'flex';
-    realBtn.style.justifyContent = 'center';
-    realBtn.classList.remove('hidden');
-    customGoogleBtn.classList.add('hidden');
-  }
-  return true;
-}
-
 async function initApp() {
-  try {
-    const cfgRes = await fetch('/api/config');
-    const cfg = await cfgRes.json();
-    googleClientId = (cfg.googleClientId || '').trim();
-    if (googleClientId && !setupGoogleButton()) {
-      let tries = 0;
-      const timer = setInterval(() => {
-        tries++;
-        if (setupGoogleButton() || tries >= 25) clearInterval(timer);
-      }, 300);
-    }
-  } catch {}
-
   if (!authToken) return updateAuthUI(false);
   try {
-    const res = await fetch('/api/auth/me', {
+    const res = await fetch(API_BASE + '/api/auth/me', {
       headers: { Authorization: `Bearer ${authToken}` }
     });
     if (!res.ok) return updateAuthUI(false);
@@ -145,32 +107,40 @@ async function initApp() {
 }
 initApp();
 
-async function handleGoogleCredential(response) {
+customGoogleBtn.addEventListener('click', async () => {
   authError.classList.add('hidden');
+  if (!window.firebase || !firebase.apps || !firebase.apps.length) {
+    authError.textContent = 'Google Login ke liye apna Firebase (.web.app) link kholein.';
+    authError.classList.remove('hidden');
+    return;
+  }
+  customGoogleBtn.disabled = true;
   try {
-    const res = await fetch('/api/auth/google', {
+    const provider = new firebase.auth.GoogleAuthProvider();
+    provider.setCustomParameters({ prompt: 'select_account' });
+    const result = await firebase.auth().signInWithPopup(provider);
+    const idToken = await result.user.getIdToken();
+
+    const res = await fetch(API_BASE + '/api/auth/firebase-google', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ credential: response.credential })
+      body: JSON.stringify({ idToken })
     });
     const data = await res.json();
     if (!res.ok) throw new Error(data.error || 'Google login failed.');
+
     authToken = data.token;
     localStorage.setItem('apibot_token', authToken);
     updateAuthUI(true, data.email, data.tokens);
     authModal.classList.add('hidden');
   } catch (err) {
-    authError.textContent = err.message;
-    authError.classList.remove('hidden');
+    if (err.code !== 'auth/popup-closed-by-user') {
+      authError.textContent = err.message || 'Google login failed.';
+      authError.classList.remove('hidden');
+    }
+  } finally {
+    customGoogleBtn.disabled = false;
   }
-}
-
-customGoogleBtn.addEventListener('click', () => {
-  if (setupGoogleButton()) return;
-  authError.textContent = googleClientId
-    ? 'Google Sign-In is still loading. Wait a moment and refresh the page.'
-    : 'Google Sign-In is not configured yet. Add GOOGLE_CLIENT_ID in Render Environment.';
-  authError.classList.remove('hidden');
 });
 
 function setAuthMode(signup) {
@@ -233,7 +203,7 @@ authForm.addEventListener('submit', async (e) => {
 
   authSubmitBtn.disabled = true;
   try {
-    const res = await fetch(endpoint, {
+    const res = await fetch(API_BASE + endpoint, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload)
@@ -263,7 +233,7 @@ document.querySelectorAll('.buy-plan-btn').forEach(btn => {
     const planId = btn.dataset.plan;
     btn.disabled = true;
     try {
-      const res = await fetch('/api/payment/create-order', {
+      const res = await fetch(API_BASE + '/api/payment/create-order', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -283,7 +253,7 @@ document.querySelectorAll('.buy-plan-btn').forEach(btn => {
         order_id: order.orderId,
         prefill: { email: order.email, contact: order.phone || '' },
         handler: async function (response) {
-          const vRes = await fetch('/api/payment/verify', {
+          const vRes = await fetch(API_BASE + '/api/payment/verify', {
             method: 'POST',
             headers: {
               'Content-Type': 'application/json',
@@ -355,7 +325,7 @@ async function startScan() {
   if (authToken) headers.Authorization = `Bearer ${authToken}`;
 
   try {
-    const res = await fetch('/api/scan', {
+    const res = await fetch(API_BASE + '/api/scan', {
       method: 'POST',
       signal: currentAbortController.signal,
       headers,

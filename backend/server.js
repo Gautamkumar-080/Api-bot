@@ -146,20 +146,36 @@ app.post('/api/auth/login', (req, res) => {
   res.json({ token, email: matchedEmail, phone: user.phone || '', tokens: user.tokens });
 });
 
-// Google Direct Login (Verified with Google tokeninfo)
-app.post('/api/auth/google', async (req, res) => {
-  const { credential } = req.body;
-  const clientId = (process.env.GOOGLE_CLIENT_ID || '').trim();
-  if (!credential) return res.status(400).json({ error: 'Missing Google credential.' });
-  if (!clientId) return res.status(500).json({ error: 'GOOGLE_CLIENT_ID is not set on server.' });
+// Google Direct Login (Direct Firebase RS256 Verify - No API Key Needed)
+app.post('/api/auth/firebase-google', async (req, res) => {
+  const { idToken } = req.body;
+  if (!idToken) return res.status(400).json({ error: 'Missing Google login token.' });
   try {
-    const verifyRes = await fetch(`https://oauth2.googleapis.com/tokeninfo?id_token=${encodeURIComponent(credential)}`);
-    const payload = await verifyRes.json();
-    if (!verifyRes.ok || payload.aud !== clientId || String(payload.email_verified) !== 'true') {
-      return res.status(401).json({ error: 'Invalid or unverified Google token.' });
+    const parts = String(idToken).split('.');
+    if (parts.length !== 3) throw new Error('Invalid token');
+    const header = JSON.parse(Buffer.from(parts[0], 'base64url').toString('utf8'));
+    const payload = JSON.parse(Buffer.from(parts[1], 'base64url').toString('utf8'));
+    if (header.alg !== 'RS256' || !header.kid) throw new Error('Invalid header');
+
+    const certRes = await fetch('https://www.googleapis.com/robot/v1/metadata/x509/securetoken@system.gserviceaccount.com');
+    const certs = await certRes.json();
+    const cert = certs[header.kid];
+    if (!cert) throw new Error('Unknown key');
+
+    const verifier = crypto.createVerify('RSA-SHA256');
+    verifier.update(`${parts[0]}.${parts[1]}`);
+    verifier.end();
+    if (!verifier.verify(cert, Buffer.from(parts[2], 'base64url'))) {
+      return res.status(401).json({ error: 'Invalid Google token signature.' });
+    }
+    if (!payload.exp || payload.exp * 1000 < Date.now()) {
+      return res.status(401).json({ error: 'Login session expired. Try again.' });
+    }
+    if (!payload.iss || !payload.iss.startsWith('https://securetoken.google.com/')) {
+      return res.status(401).json({ error: 'Invalid token issuer.' });
     }
     const email = (payload.email || '').toLowerCase();
-    if (!email) throw new Error('Invalid Google account');
+    if (!email) return res.status(401).json({ error: 'Email not found in Google account.' });
 
     const users = readUsers();
     if (!users[email]) {
