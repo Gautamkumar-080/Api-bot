@@ -35,7 +35,7 @@ app.use(express.json());
 app.use(express.static(path.join(__dirname, '../frontend')));
 
 const USERS_FILE = path.join(__dirname, 'users.json');
-const FREE_TOKENS = 3;
+const FREE_TOKENS = 1;
 const AUTH_SECRET = process.env.RAZORPAY_KEY_SECRET || 'apibot_default_secret_key';
 const guestScans = new Map();
 

@@ -233,7 +233,7 @@ async function initApp() {
         if (localCached && localCached.email) {
           updateAuthUI(true, localCached.email, localCached.tokens);
         } else if (fbUser.email) {
-          updateAuthUI(true, fbUser.email, 3);
+          updateAuthUI(true, fbUser.email, 1);
         }
         await syncFirebaseToBackend(fbUser, 0);
       }
@@ -303,8 +303,8 @@ function setAuthMode(signup) {
     tabSignup.classList.add('active');
     tabLogin.classList.remove('active');
     authTitle.textContent = 'Create Account';
-    authSub.textContent = 'Get 3 free scan tokens instantly upon signup.';
-    authSubmitBtn.textContent = 'Create Account (3 Free Tokens) →';
+    authSub.textContent = 'Get 1 free scan token instantly upon signup.';
+    authSubmitBtn.textContent = 'Create Account (1 free token) →';
     identifierGroup.classList.add('hidden');
     authIdentifier.required = false;
     emailGroup.classList.remove('hidden');
@@ -501,7 +501,7 @@ async function startScan() {
     if (data.error) throw new Error(data.error);
 
     if (typeof data.tokens === 'number') tokenCount.textContent = data.tokens;
-    if (data.guestUsed) guestBadge.textContent = '🔒 Guest Scan Used — Login for 3 Free Tokens';
+    if (data.guestUsed) guestBadge.textContent = '🔒 Guest Scan Used — Login for 1 free token';
 
     techBadges.innerHTML = (data.techStack || [])
       .map(t => `<span class="tech-pill">${t}</span>`)
@@ -1315,7 +1315,7 @@ try {
       if (state.loggedIn && /Test 1 free scan without login/i.test(txt)) {
         n.textContent = 'Paste any website URL above and click Scan Website to inspect live APIs.';
       } else if (!state.loggedIn && /Paste any website URL above and click Scan Website/i.test(txt)) {
-        n.textContent = 'Test 1 free scan without login, or sign up for 3 more.';
+        n.textContent = 'Test 1 free scan without login, or sign up for 1 free token.';
       }
     }
   }
