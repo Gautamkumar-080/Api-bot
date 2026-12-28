@@ -1852,3 +1852,296 @@ try {
   setTimeout(applyCleanAnims, 250);
 })();
 /* APIBOT_LIVE_UI_END */
+
+/* APIBOT_BOX_ANIM_START */
+(function () {
+  function injectBoxAnimCss() {
+    if (document.getElementById('apibot-box-anim-css')) return;
+    var st = document.createElement('style');
+    st.id = 'apibot-box-anim-css';
+    st.textContent =
+      /* दोनों बॉक्स के टॉप बॉर्डर पर चलती नियोन लाइट बीम */
+      '.apibot-panel-beam { position: relative !important; overflow: hidden !important; }' +
+      '.apibot-panel-beam::before {' +
+        'content: ""; position: absolute; top: 0; left: -40%; width: 40%; height: 2px; z-index: 3; pointer-events: none;' +
+        'background: linear-gradient(90deg, transparent, #38bdf8, #818cf8, #c084fc, transparent);' +
+        'box-shadow: 0 0 12px rgba(56, 189, 248, 0.75);' +
+        'animation: apibotTopBeam 4.5s ease-in-out infinite;' +
+      '}' +
+
+      /* 1. छतरी (सैटेलाइट डिश) लाइव रडार और सिग्नल वेव एनिमेशन */
+      '.apibot-dish-stage {' +
+        'position: relative !important; overflow: visible !important;' +
+        'box-shadow: 0 0 26px rgba(56, 189, 248, 0.28), inset 0 0 18px rgba(56, 189, 248, 0.16) !important;' +
+        'border: 1.5px solid rgba(56, 189, 248, 0.55) !important;' +
+        'animation: apibotDishFloat 3s ease-in-out infinite !important;' +
+      '}' +
+      '.apibot-dish-sweep {' +
+        'position: absolute; inset: -3px; border-radius: 50%; pointer-events: none; z-index: 1;' +
+        'background: conic-gradient(from 0deg, rgba(56, 189, 248, 0.55) 0deg, rgba(129, 140, 248, 0.18) 55deg, transparent 90deg);' +
+        '-webkit-mask-image: radial-gradient(circle, transparent 54%, #000 56%);' +
+        'mask-image: radial-gradient(circle, transparent 54%, #000 56%);' +
+        'animation: apibotRadarSpin 2.4s linear infinite;' +
+      '}' +
+      '.apibot-dish-ring {' +
+        'position: absolute; inset: -2px; border-radius: 50%; pointer-events: none;' +
+        'border: 1.5px solid rgba(56, 189, 248, 0.55);' +
+        'animation: apibotSonarPulse 2.7s cubic-bezier(0.16, 1, 0.3, 1) infinite;' +
+      '}' +
+      '.apibot-dish-ring.r2 { animation-delay: 0.9s; border-color: rgba(129, 140, 248, 0.5); }' +
+      '.apibot-dish-ring.r3 { animation-delay: 1.8s; border-color: rgba(192, 132, 252, 0.45); }' +
+      '.apibot-dish-orbit {' +
+        'position: absolute; inset: -14px; border-radius: 50%; pointer-events: none;' +
+        'border: 1px dashed rgba(56, 189, 248, 0.28);' +
+        'animation: apibotRadarSpin 10s linear infinite reverse;' +
+      '}' +
+
+      /* 2. सेकंड बॉक्स (Generated API Client) यूनिक लाइव टर्मिनल एनिमेशन */
+      '.apibot-code-idle {' +
+        'position: absolute; z-index: 2; pointer-events: none; overflow: hidden;' +
+        'display: flex; flex-direction: column; justify-content: space-between;' +
+        'padding: 18px 20px; box-sizing: border-box;' +
+        'background: radial-gradient(circle at 80% 20%, rgba(56, 189, 248, 0.07), transparent 55%),' +
+                    'radial-gradient(circle at 20% 85%, rgba(139, 92, 246, 0.08), transparent 55%);' +
+      '}' +
+      '.apibot-code-grid {' +
+        'position: absolute; inset: 0; pointer-events: none; opacity: 0.22;' +
+        'background-image: linear-gradient(rgba(56, 189, 248, 0.08) 1px, transparent 1px),' +
+                          'linear-gradient(90deg, rgba(129, 140, 248, 0.08) 1px, transparent 1px);' +
+        'background-size: 32px 32px;' +
+      '}' +
+      '.apibot-code-scanline {' +
+        'position: absolute; left: 0; right: 0; height: 54px; top: -60px; pointer-events: none;' +
+        'background: linear-gradient(180deg, transparent, rgba(56, 189, 248, 0.14), rgba(192, 132, 252, 0.06), transparent);' +
+        'animation: apibotScanSweep 4.2s ease-in-out infinite;' +
+      '}' +
+      '.apibot-term-wrap { position: relative; z-index: 2; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.84rem; line-height: 1.75; }' +
+      '.apibot-term-dots { display: flex; align-items: center; gap: 7px; margin-bottom: 14px; }' +
+      '.apibot-td { width: 9px; height: 9px; border-radius: 50%; }' +
+      '.apibot-td.red { background: #f87171; opacity: 0.75; }' +
+      '.apibot-td.ylw { background: #fbbf24; opacity: 0.75; }' +
+      '.apibot-td.grn { background: #34d399; box-shadow: 0 0 8px #34d399; }' +
+      '.apibot-term-tag { margin-left: 8px; font-size: 0.7rem; letter-spacing: 0.08em; text-transform: uppercase; color: #7dd3fc; opacity: 0.85; }' +
+      '.apibot-code-lines { min-height: 148px; color: #cbd5e1; white-space: pre-wrap; }' +
+      '.apibot-cursor { display: inline-block; width: 8px; height: 15px; margin-left: 3px; vertical-align: -2px; background: #38bdf8; box-shadow: 0 0 10px #38bdf8; animation: apibotBlinkCur 0.85s steps(1) infinite; }' +
+      '.apibot-kw { color: #c084fc; }' +
+      '.apibot-fn { color: #38bdf8; }' +
+      '.apibot-str { color: #34d399; }' +
+      '.apibot-cm { color: #64748b; }' +
+      '.apibot-term-foot {' +
+        'position: relative; z-index: 2; display: flex; align-items: center; justify-content: space-between;' +
+        'padding-top: 12px; border-top: 1px solid rgba(148, 163, 184, 0.12);' +
+        'font-family: system-ui, -apple-system, sans-serif; font-size: 0.74rem; color: #94a3b8;' +
+      '}' +
+      '.apibot-eq { display: inline-flex; align-items: flex-end; gap: 3px; height: 16px; }' +
+      '.apibot-eq span { width: 3px; border-radius: 99px; background: linear-gradient(180deg, #38bdf8, #818cf8); animation: apibotEqBar 1.1s ease-in-out infinite; }' +
+      '.apibot-eq span:nth-child(1) { height: 6px; animation-delay: 0s; }' +
+      '.apibot-eq span:nth-child(2) { height: 14px; animation-delay: 0.18s; }' +
+      '.apibot-eq span:nth-child(3) { height: 10px; animation-delay: 0.36s; }' +
+      '.apibot-eq span:nth-child(4) { height: 16px; animation-delay: 0.54s; }' +
+      '.apibot-eq span:nth-child(5) { height: 8px; animation-delay: 0.72s; }' +
+
+      '@keyframes apibotTopBeam { 0% { left: -45%; opacity: 0; } 20% { opacity: 1; } 80% { opacity: 1; } 100% { left: 105%; opacity: 0; } }' +
+      '@keyframes apibotDishFloat { 0%, 100% { transform: translateY(0px) rotate(-3deg); } 50% { transform: translateY(-7px) rotate(4deg); } }' +
+      '@keyframes apibotRadarSpin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }' +
+      '@keyframes apibotSonarPulse { 0% { transform: scale(0.95); opacity: 0.85; } 100% { transform: scale(2.25); opacity: 0; } }' +
+      '@keyframes apibotScanSweep { 0% { top: -60px; opacity: 0; } 15% { opacity: 1; } 85% { opacity: 1; } 100% { top: 105%; opacity: 0; } }' +
+      '@keyframes apibotBlinkCur { 0%, 49% { opacity: 1; } 50%, 100% { opacity: 0; } }' +
+      '@keyframes apibotEqBar { 0%, 100% { transform: scaleY(0.35); opacity: 0.6; } 50% { transform: scaleY(1); opacity: 1; } }';
+    document.head.appendChild(st);
+  }
+
+  function animateSatelliteDish() {
+    var nodes = document.querySelectorAll('h2,h3,h4,p,div,span');
+    var readyEl = null;
+    for (var i = 0; i < nodes.length; i++) {
+      if (nodes[i].children.length === 0 && /Ready to intercept APIs/i.test((nodes[i].textContent || '').trim())) {
+        readyEl = nodes[i];
+        break;
+      }
+    }
+    if (!readyEl) return;
+
+    // Detected APIs कार्ड पर टॉप लाइट बीम
+    var leftCard = readyEl.closest ? readyEl.closest('[class*="card"], [class*="panel"], section, div') : null;
+    var walk = readyEl.parentElement;
+    while (walk && walk.parentElement) {
+      if (walk.offsetHeight > 220 && walk.offsetWidth > 180) {
+        leftCard = walk;
+        break;
+      }
+      walk = walk.parentElement;
+    }
+    if (leftCard) leftCard.classList.add('apibot-panel-beam');
+
+    // छतरी वाला सर्कल ढूँढकर उसपर रडार एनिमेशन लगाएं
+    var dishBox = readyEl.previousElementSibling;
+    if (!dishBox || dishBox.dataset.apibotDishReady === '1') return;
+    dishBox.dataset.apibotDishReady = '1';
+    dishBox.classList.add('apibot-dish-stage');
+
+    var layers =
+      '<span class="apibot-dish-orbit"></span>' +
+      '<span class="apibot-dish-ring r1"></span>' +
+      '<span class="apibot-dish-ring r2"></span>' +
+      '<span class="apibot-dish-ring r3"></span>' +
+      '<span class="apibot-dish-sweep"></span>';
+    dishBox.insertAdjacentHTML('beforeend', layers);
+  }
+
+  function animateCodeBox() {
+    var codeEl = document.querySelector('pre code') || document.querySelector('pre');
+    if (!codeEl) return;
+    var preEl = codeEl.tagName === 'PRE' ? codeEl : (codeEl.parentElement || codeEl);
+    var card = preEl.parentElement;
+    if (!card) return;
+
+    card.classList.add('apibot-panel-beam');
+    if (window.getComputedStyle(card).position === 'static') {
+      card.style.position = 'relative';
+    }
+
+    var idle = document.getElementById('apibot-code-idle');
+    if (!idle) {
+      idle = document.createElement('div');
+      idle.id = 'apibot-code-idle';
+      idle.className = 'apibot-code-idle';
+      idle.innerHTML =
+        '<div class="apibot-code-grid"></div>' +
+        '<div class="apibot-code-scanline"></div>' +
+        '<div class="apibot-term-wrap">' +
+          '<div class="apibot-term-dots">' +
+            '<span class="apibot-td red"></span>' +
+            '<span class="apibot-td ylw"></span>' +
+            '<span class="apibot-td grn"></span>' +
+            '<span class="apibot-term-tag">AI Client Engine &bull; Standby</span>' +
+          '</div>' +
+          '<div class="apibot-code-lines" id="apibot-live-typer"></div>' +
+        '</div>' +
+        '<div class="apibot-term-foot">' +
+          '<span>Ready to generate clean API client code</span>' +
+          '<span class="apibot-eq"><span></span><span></span><span></span><span></span><span></span></span>' +
+        '</div>';
+      card.appendChild(idle);
+    }
+
+    function positionIdle() {
+      if (!idle || !preEl) return;
+      idle.style.top = preEl.offsetTop + 'px';
+      idle.style.left = preEl.offsetLeft + 'px';
+      idle.style.width = preEl.offsetWidth + 'px';
+      idle.style.height = Math.max(preEl.offsetHeight, 260) + 'px';
+    }
+
+    function syncVisibility() {
+      var txt = (codeEl.textContent || '').trim();
+      var isPlaceholder = !txt || /Your generated API client code will appear here/i.test(txt);
+      if (isPlaceholder) {
+        positionIdle();
+        idle.style.display = 'flex';
+        preEl.style.opacity = '0';
+      } else {
+        idle.style.display = 'none';
+        preEl.style.opacity = '1';
+      }
+    }
+
+    syncVisibility();
+    window.addEventListener('resize', positionIdle);
+
+    if (!codeEl.dataset.apibotObs) {
+      codeEl.dataset.apibotObs = '1';
+      var mo = new MutationObserver(syncVisibility);
+      mo.observe(codeEl, { childList: true, subtree: true, characterData: true });
+    }
+
+    // लाइव टाइपिंग एनिमेशन लूप
+    if (!window._apibotTyperRunning) {
+      window._apibotTyperRunning = true;
+      var snippets = [
+        [
+          { c: 'cm', t: '// 1. Intercepting live JSON endpoints...' },
+          { c: 'kw', t: 'const ' }, { c: '', t: 'client = ' }, { c: 'kw', t: 'await ' }, { c: 'fn', t: 'APIBot.scan' }, { c: '', t: '(' }, { c: 'str', t: '"https://target-site.com"' }, { c: '', t: ');' },
+          { c: 'cm', t: '// 2. Auto-detecting headers, auth & payload...' },
+          { c: 'kw', t: 'const ' }, { c: '', t: 'data = ' }, { c: 'kw', t: 'await ' }, { c: 'fn', t: 'client.fetchEndpoints' }, { c: '', t: '();' },
+          { c: 'fn', t: 'console.log' }, { c: '', t: '(' }, { c: 'str', t: '"Ready-to-use API client generated"' }, { c: '', t: ', data);' }
+        ],
+        [
+          { c: 'cm', t: '// Generated Python / JS / cURL Client' },
+          { c: 'kw', t: 'export async function ' }, { c: 'fn', t: 'getLiveFeed' }, { c: '', t: '() {' },
+          { c: 'kw', t: '  const ' }, { c: '', t: 'res = ' }, { c: 'kw', t: 'await ' }, { c: 'fn', t: 'fetch' }, { c: '', t: '(' }, { c: 'str', t: '"/api/v2/stream"' }, { c: '', t: ');' },
+          { c: 'kw', t: '  return await ' }, { c: '', t: 'res.' }, { c: 'fn', t: 'json' }, { c: '', t: '();' },
+          { c: '', t: '}' }
+        ]
+      ];
+
+      var sIdx = 0;
+      var charPos = 0;
+
+      function flattenTokens(arr) {
+        var out = [];
+        for (var i = 0; i < arr.length; i++) {
+          var tok = arr[i];
+          var isComment = tok.c === 'cm';
+          for (var j = 0; j < tok.t.length; j++) {
+            out.push({ c: tok.c, ch: tok.t[j] });
+          }
+          if (isComment || tok.t.slice(-1) === ';' || tok.t.slice(-1) === '{' || tok.t === '}') {
+            out.push({ c: '', ch: '
+' });
+          }
+        }
+        return out;
+      }
+
+      var flat = flattenTokens(snippets[0]);
+
+      function tickType() {
+        var box = document.getElementById('apibot-live-typer');
+        var idleEl = document.getElementById('apibot-code-idle');
+        if (!box || !idleEl || idleEl.style.display === 'none') {
+          setTimeout(tickType, 600);
+          return;
+        }
+        if (charPos <= flat.length) {
+          var htmlStr = '';
+          for (var k = 0; k < charPos; k++) {
+            var item = flat[k];
+            if (item.ch === '
+') {
+              htmlStr += '<br>';
+            } else {
+              var safe = item.ch === '<' ? '&lt;' : (item.ch === '>' ? '&gt;' : item.ch);
+              htmlStr += item.c ? ('<span class="apibot-' + item.c + '">' + safe + '</span>') : safe;
+            }
+          }
+          box.innerHTML = htmlStr + '<span class="apibot-cursor"></span>';
+          charPos++;
+          setTimeout(tickType, 32);
+        } else {
+          setTimeout(function () {
+            sIdx = (sIdx + 1) % snippets.length;
+            flat = flattenTokens(snippets[sIdx]);
+            charPos = 0;
+            tickType();
+          }, 2200);
+        }
+      }
+      tickType();
+    }
+  }
+
+  function bootBoxAnims() {
+    injectBoxAnimCss();
+    animateSatelliteDish();
+    animateCodeBox();
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', bootBoxAnims);
+  } else {
+    bootBoxAnims();
+  }
+  setTimeout(bootBoxAnims, 300);
+})();
+/* APIBOT_BOX_ANIM_END */
