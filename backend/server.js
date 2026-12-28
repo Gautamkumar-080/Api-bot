@@ -131,7 +131,7 @@ app.post('/api/auth/signup', (req, res) => {
     return res.status(400).json({ error: 'Mobile number already registered. Please login.' });
   }
 
-  const salt = crypto.randomBytes(16).toString('hex');
+  const salt = crypto.createHash('sha256').update(process.env.GEMINI_API_KEY || 'apibot-stable-session-key').digest('hex');
   users[email] = {
     phone,
     salt,

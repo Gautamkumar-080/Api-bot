@@ -92,24 +92,174 @@ function updateAuthUI(loggedIn, email = '', tokens = 0) {
   }
 }
 
-async function initApp() {
-  fetch(API_BASE + '/api/health').catch(() => {});
-  if (!authToken) return updateAuthUI(false);
+/* APIBOT_PERSIST_AUTH_START */
+let manualLogout = false;
+let fbSyncPromise = null;
+
+function saveUserCache(email, tokens) {
+  if (!email) return;
+  try {
+    localStorage.setItem('apibot_user', JSON.stringify({ email: email, tokens: tokens }));
+  } catch {}
+}
+
+function readUserCache() {
+  try {
+    const raw = localStorage.getItem('apibot_user');
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
+  }
+}
+
+function clearUserCache() {
+  try {
+    localStorage.removeItem('apibot_user');
+    localStorage.removeItem('apibot_token');
+  } catch {}
+  authToken = '';
+}
+
+let fbAuthReady = Promise.resolve(null);
+if (window.firebase && firebase.apps && firebase.apps.length) {
+  fbAuthReady = new Promise((resolve) => {
+    let settled = false;
+    const unsub = firebase.auth().onAuthStateChanged((u) => {
+      if (!settled) {
+        settled = true;
+        unsub();
+        resolve(u || null);
+      }
+    });
+    setTimeout(() => {
+      if (!settled) {
+        settled = true;
+        resolve(firebase.auth().currentUser || null);
+      }
+    }, 2500);
+  });
+}
+
+async function syncFirebaseToBackend(fbUser, retryCount) {
+  if (!fbUser || manualLogout) return false;
+  if (fbSyncPromise) return fbSyncPromise;
+  const attempt = retryCount || 0;
+
+  fbSyncPromise = (async () => {
+    try {
+      const idToken = await fbUser.getIdToken(attempt > 0);
+      const res = await fetch(API_BASE + '/api/auth/firebase-google', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ idToken: idToken })
+      });
+      if (!res.ok) {
+        if (res.status >= 500 && attempt < 2) {
+          setTimeout(() => syncFirebaseToBackend(fbUser, attempt + 1), 4000);
+        }
+        return false;
+      }
+      const data = await res.json();
+      if (manualLogout) return false;
+      authToken = data.token;
+      localStorage.setItem('apibot_token', authToken);
+      saveUserCache(data.email, data.tokens);
+      updateAuthUI(true, data.email, data.tokens);
+      return true;
+    } catch {
+      if (attempt < 2) {
+        setTimeout(() => syncFirebaseToBackend(fbUser, attempt + 1), 4000);
+      }
+      return false;
+    } finally {
+      fbSyncPromise = null;
+    }
+  })();
+
+  return fbSyncPromise;
+}
+
+async function verifySessionWithServer(retryCount) {
+  const attempt = retryCount || 0;
+  const cached = readUserCache();
+  if (!authToken) return false;
+
   try {
     const res = await fetch(API_BASE + '/api/auth/me', {
-      headers: { Authorization: `Bearer ${authToken}` }
+      headers: { Authorization: 'Bearer ' + authToken }
     });
-    if (!res.ok) return updateAuthUI(false);
-    const data = await res.json();
-    updateAuthUI(true, data.email, data.tokens);
+    if (res.ok) {
+      const data = await res.json();
+      saveUserCache(data.email, data.tokens);
+      updateAuthUI(true, data.email, data.tokens);
+      return true;
+    }
+    if (res.status === 401 || res.status === 403) {
+      const fbUser = await fbAuthReady;
+      if (fbUser && !manualLogout) {
+        return await syncFirebaseToBackend(fbUser, 0);
+      }
+      clearUserCache();
+      updateAuthUI(false);
+      return false;
+    }
+    if (attempt < 3) {
+      setTimeout(() => verifySessionWithServer(attempt + 1), 4000);
+    }
+    return Boolean(cached);
   } catch {
+    if (attempt < 3) {
+      setTimeout(() => verifySessionWithServer(attempt + 1), 4000);
+    }
+    return Boolean(cached);
+  }
+}
+
+async function initApp() {
+  fetch(API_BASE + '/api/health').catch(() => {});
+
+  const cached = readUserCache();
+  if (authToken && cached && cached.email) {
+    updateAuthUI(true, cached.email, cached.tokens);
+  } else if (!authToken) {
     updateAuthUI(false);
+  }
+
+  if (window.firebase && firebase.apps && firebase.apps.length) {
+    firebase.auth().onAuthStateChanged(async (fbUser) => {
+      if (!fbUser || manualLogout) return;
+      if (!authToken) {
+        const localCached = readUserCache();
+        if (localCached && localCached.email) {
+          updateAuthUI(true, localCached.email, localCached.tokens);
+        } else if (fbUser.email) {
+          updateAuthUI(true, fbUser.email, 3);
+        }
+        await syncFirebaseToBackend(fbUser, 0);
+      }
+    });
+  }
+
+  if (authToken) {
+    await verifySessionWithServer(0);
   }
 }
 initApp();
 
+document.addEventListener('click', (e) => {
+  const btn = e.target && e.target.closest ? e.target.closest('button') : null;
+  if (btn && /^Logout$/i.test((btn.textContent || '').trim())) {
+    manualLogout = true;
+    clearUserCache();
+    if (window.firebase && firebase.apps && firebase.apps.length) {
+      firebase.auth().signOut().catch(() => {});
+    }
+  }
+}, true);
+
 customGoogleBtn.addEventListener('click', async () => {
   authError.classList.add('hidden');
+  manualLogout = false;
   if (!window.firebase || !firebase.apps || !firebase.apps.length) {
     authError.textContent = 'Google Login ke liye apna Firebase (.web.app) link kholein.';
     authError.classList.remove('hidden');
@@ -125,13 +275,14 @@ customGoogleBtn.addEventListener('click', async () => {
     const res = await fetch(API_BASE + '/api/auth/firebase-google', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ idToken })
+      body: JSON.stringify({ idToken: idToken })
     });
     const data = await res.json();
     if (!res.ok) throw new Error(data.error || 'Google login failed.');
 
     authToken = data.token;
     localStorage.setItem('apibot_token', authToken);
+    saveUserCache(data.email, data.tokens);
     updateAuthUI(true, data.email, data.tokens);
     authModal.classList.add('hidden');
   } catch (err) {
@@ -143,6 +294,7 @@ customGoogleBtn.addEventListener('click', async () => {
     customGoogleBtn.disabled = false;
   }
 });
+/* APIBOT_PERSIST_AUTH_END */
 
 function setAuthMode(signup) {
   isSignupMode = signup;
@@ -823,3 +975,17 @@ downloadBtn.addEventListener('click', () => {
   }
 })();
 /* APIBOT_UI_UPGRADE_END */
+
+/* APIBOT_CACHE_HOOK_START */
+try {
+  if (typeof updateAuthUI === 'function') {
+    const _origUpdateAuthUI = updateAuthUI;
+    updateAuthUI = function (isLoggedIn, email, tokens) {
+      if (isLoggedIn && email) {
+        saveUserCache(email, tokens);
+      }
+      return _origUpdateAuthUI(isLoggedIn, email, tokens);
+    };
+  }
+} catch {}
+/* APIBOT_CACHE_HOOK_END */
