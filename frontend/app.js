@@ -423,3 +423,175 @@ downloadBtn.addEventListener('click', () => {
   a.download = `api-client.${ext}`;
   a.click();
 });
+
+/* APIBOT_PRO_TIMER_JS_START */
+(function () {
+  var TARGET_SEC = 10.0;
+  var RADIUS = 48;
+  var CIRC = 2 * Math.PI * RADIUS;
+  var active = false;
+  var wasStopped = false;
+  var startTime = 0;
+  var tickId = null;
+  var toastId = null;
+  var mountedTitle = null;
+
+  function isVisible(el) {
+    if (!el) return false;
+    if (el.offsetParent === null) return false;
+    var st = window.getComputedStyle(el);
+    return st.display !== 'none' && st.visibility !== 'hidden' && st.opacity !== '0';
+  }
+
+  function findScanTitle() {
+    if (mountedTitle && document.body.contains(mountedTitle)) return mountedTitle;
+    var nodes = document.querySelectorAll('h1,h2,h3,h4,p,div,span');
+    for (var i = 0; i < nodes.length; i++) {
+      var n = nodes[i];
+      if (n.children.length === 0 && /Scanning Target Website/i.test(n.textContent || '')) {
+        mountedTitle = n;
+        return n;
+      }
+    }
+    return null;
+  }
+
+  function ensureWidget(titleEl) {
+    var wrap = document.getElementById('apibot-pro-timer');
+    if (wrap) return wrap;
+
+    var prev = titleEl.previousElementSibling;
+    if (prev && !(prev.textContent || '').trim() && prev.tagName !== 'BUTTON' && prev.tagName !== 'INPUT') {
+      prev.style.display = 'none';
+    }
+
+    wrap = document.createElement('div');
+    wrap.id = 'apibot-pro-timer';
+    wrap.className = 'apibot-timer-wrap';
+    wrap.innerHTML =
+      '<div class="apibot-ring-box" id="apibot-ring-box">' +
+        '<div class="apibot-radar-ring"></div>' +
+        '<div class="apibot-ring-glow"></div>' +
+        '<svg class="apibot-svg" viewBox="0 0 118 118">' +
+          '<defs>' +
+            '<linearGradient id="apibotTimerGrad" x1="0%" y1="0%" x2="100%" y2="100%">' +
+              '<stop offset="0%" stop-color="#38bdf8"></stop>' +
+              '<stop offset="50%" stop-color="#818cf8"></stop>' +
+              '<stop offset="100%" stop-color="#c084fc"></stop>' +
+            '</linearGradient>' +
+          '</defs>' +
+          '<circle class="apibot-ring-bg" cx="59" cy="59" r="' + RADIUS + '"></circle>' +
+          '<circle class="apibot-ring-fg" id="apibot-ring-fg" cx="59" cy="59" r="' + RADIUS + '" stroke-dasharray="' + CIRC + '" stroke-dashoffset="0"></circle>' +
+        '</svg>' +
+        '<div class="apibot-ring-center">' +
+          '<div class="apibot-time-val" id="apibot-time-val">10.0s</div>' +
+          '<div class="apibot-time-lbl"><span class="apibot-live-dot"></span><span id="apibot-time-lbl">COUNTDOWN</span></div>' +
+        '</div>' +
+      '</div>' +
+      '<div class="apibot-timer-chips">' +
+        '<span class="apibot-chip">Elapsed: <strong id="apibot-elapsed">0.0s</strong></span>' +
+        '<span class="apibot-chip" id="apibot-left-chip">Est. Left: <strong id="apibot-left">10.0s</strong></span>' +
+      '</div>';
+
+    titleEl.parentElement.insertBefore(wrap, titleEl);
+    return wrap;
+  }
+
+  function showDoneToast(sec) {
+    var old = document.getElementById('apibot-done-toast');
+    if (old) old.remove();
+    if (toastId) clearTimeout(toastId);
+
+    var toast = document.createElement('div');
+    toast.id = 'apibot-done-toast';
+    toast.className = 'apibot-done-toast';
+    toast.innerHTML = '<span class="apibot-done-dot"></span><span>Scan completed in <strong style="color:#38bdf8">' + sec.toFixed(1) + 's</strong></span>';
+    document.body.appendChild(toast);
+
+    toastId = setTimeout(function () {
+      if (toast && toast.parentElement) toast.remove();
+    }, 8000);
+  }
+
+  function startTimer(titleEl) {
+    if (active) return;
+    active = true;
+    wasStopped = false;
+    startTime = performance.now();
+    ensureWidget(titleEl);
+
+    var oldToast = document.getElementById('apibot-done-toast');
+    if (oldToast) oldToast.remove();
+
+    var ringBox = document.getElementById('apibot-ring-box');
+    var ringFg = document.getElementById('apibot-ring-fg');
+    var valEl = document.getElementById('apibot-time-val');
+    var lblEl = document.getElementById('apibot-time-lbl');
+    var elapsedEl = document.getElementById('apibot-elapsed');
+    var leftChip = document.getElementById('apibot-left-chip');
+
+    function updateFrame() {
+      var elapsed = (performance.now() - startTime) / 1000;
+      var remaining = Math.max(0, TARGET_SEC - elapsed);
+      if (elapsedEl) elapsedEl.textContent = elapsed.toFixed(1) + 's';
+
+      if (elapsed <= TARGET_SEC) {
+        if (ringBox) ringBox.classList.remove('overtime');
+        if (valEl) valEl.textContent = remaining.toFixed(1) + 's';
+        if (lblEl) lblEl.textContent = 'COUNTDOWN';
+        if (leftChip) leftChip.innerHTML = 'Est. Left: <strong>' + remaining.toFixed(1) + 's</strong>';
+        if (ringFg) ringFg.style.strokeDashoffset = String(CIRC * (elapsed / TARGET_SEC));
+      } else {
+        if (ringBox) ringBox.classList.add('overtime');
+        if (valEl) valEl.textContent = elapsed.toFixed(1) + 's';
+        if (lblEl) lblEl.textContent = 'FINALIZING';
+        if (leftChip) leftChip.innerHTML = 'Status: <strong>Almost done...</strong>';
+        if (ringFg) ringFg.style.strokeDashoffset = String(CIRC * 0.18);
+      }
+    }
+
+    updateFrame();
+    if (tickId) clearInterval(tickId);
+    tickId = setInterval(updateFrame, 60);
+  }
+
+  function stopTimer() {
+    if (!active) return;
+    active = false;
+    if (tickId) {
+      clearInterval(tickId);
+      tickId = null;
+    }
+    var totalSec = (performance.now() - startTime) / 1000;
+    var bodyText = document.body.innerText || '';
+    var failed = /Scan failed|Failed to fetch/i.test(bodyText);
+    if (!wasStopped && !failed && totalSec >= 0.4) {
+      showDoneToast(totalSec);
+    }
+  }
+
+  function syncState() {
+    var titleEl = findScanTitle();
+    if (!titleEl) return;
+    if (isVisible(titleEl)) {
+      startTimer(titleEl);
+    } else {
+      stopTimer();
+    }
+  }
+
+  document.addEventListener('click', function (e) {
+    var btn = e.target && e.target.closest ? e.target.closest('button') : null;
+    if (btn && /Stop Scan/i.test(btn.textContent || '')) {
+      wasStopped = true;
+    }
+    setTimeout(syncState, 30);
+  }, true);
+
+  var obs = new MutationObserver(syncState);
+  if (document.body) {
+    obs.observe(document.body, { attributes: true, childList: true, subtree: true, attributeFilter: ['class', 'style'] });
+  }
+  window.addEventListener('load', syncState);
+})();
+/* APIBOT_PRO_TIMER_JS_END */
