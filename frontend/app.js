@@ -989,3 +989,95 @@ try {
   }
 } catch {}
 /* APIBOT_CACHE_HOOK_END */
+
+/* APIBOT_LOGIN_ANIM_START */
+(function () {
+  var authIntentAt = 0;
+  var prevLoggedIn = Boolean(localStorage.getItem('apibot_token'));
+
+  function ensureLoginAnimCss() {
+    if (document.getElementById('apibot-login-anim-css')) return;
+    var st = document.createElement('style');
+    st.id = 'apibot-login-anim-css';
+    st.textContent =
+      '.apibot-welcome-ov{position:fixed;inset:0;z-index:2147483640;display:flex;align-items:center;justify-content:center;background:rgba(5,8,20,0.72);backdrop-filter:blur(12px);opacity:0;animation:apibotWlcFadeIn 0.28s ease forwards;}' +
+      '.apibot-welcome-ov.leaving{opacity:0;transition:opacity 0.35s ease;pointer-events:none;}' +
+      '.apibot-welcome-card{position:relative;display:flex;flex-direction:column;align-items:center;text-align:center;padding:34px 42px;border-radius:24px;background:linear-gradient(160deg,rgba(17,24,48,0.96),rgba(8,12,26,0.98));border:1px solid rgba(56,189,248,0.45);box-shadow:0 24px 70px rgba(0,0,0,0.65),0 0 40px rgba(56,189,248,0.22);transform:scale(0.86);animation:apibotWlcPop 0.45s cubic-bezier(0.16,1,0.3,1) forwards;}' +
+      '.apibot-wlc-ring{position:relative;width:78px;height:78px;margin-bottom:16px;display:flex;align-items:center;justify-content:center;}' +
+      '.apibot-wlc-wave{position:absolute;inset:0;border-radius:50%;border:2px solid rgba(52,211,153,0.6);animation:apibotWlcWave 1.1s ease-out infinite;}' +
+      '.apibot-wlc-circle{width:70px;height:70px;border-radius:50%;background:linear-gradient(135deg,rgba(56,189,248,0.2),rgba(52,211,153,0.2));border:2px solid #34d399;display:flex;align-items:center;justify-content:center;box-shadow:0 0 26px rgba(52,211,153,0.45);}' +
+      '.apibot-wlc-check{stroke:#34d399;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:42;stroke-dashoffset:42;animation:apibotDrawCheck 0.45s ease 0.18s forwards;}' +
+      '.apibot-wlc-title{font-family:system-ui,-apple-system,sans-serif;font-size:1.45rem;font-weight:800;color:#f8fafc;margin:0 0 6px;letter-spacing:-0.02em;}' +
+      '.apibot-wlc-email{font-family:system-ui,-apple-system,sans-serif;font-size:0.88rem;color:#7dd3fc;margin:0;max-width:280px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}' +
+      '@keyframes apibotWlcFadeIn{from{opacity:0}to{opacity:1}}' +
+      '@keyframes apibotWlcPop{from{transform:scale(0.84) translateY(14px);opacity:0}to{transform:scale(1) translateY(0);opacity:1}}' +
+      '@keyframes apibotWlcWave{0%{transform:scale(0.9);opacity:0.85}100%{transform:scale(1.55);opacity:0}}' +
+      '@keyframes apibotDrawCheck{to{stroke-dashoffset:0}}';
+    document.head.appendChild(st);
+  }
+
+  function playLoginWelcome(email) {
+    ensureLoginAnimCss();
+    var old = document.getElementById('apibot-welcome-ov');
+    if (old) old.remove();
+
+    var ov = document.createElement('div');
+    ov.id = 'apibot-welcome-ov';
+    ov.className = 'apibot-welcome-ov';
+    ov.innerHTML =
+      '<div class="apibot-welcome-card">' +
+        '<div class="apibot-wlc-ring">' +
+          '<div class="apibot-wlc-wave"></div>' +
+          '<div class="apibot-wlc-circle">' +
+            '<svg width="34" height="34" viewBox="0 0 24 24" fill="none">' +
+              '<path class="apibot-wlc-check" d="M5 13l4 4L19 7"></path>' +
+            '</svg>' +
+          '</div>' +
+        '</div>' +
+        '<div class="apibot-wlc-title">Welcome to API Bot</div>' +
+        '<div class="apibot-wlc-email" id="apibot-wlc-email"></div>' +
+      '</div>';
+    document.body.appendChild(ov);
+    var emEl = document.getElementById('apibot-wlc-email');
+    if (emEl) emEl.textContent = email || '';
+
+    setTimeout(function () {
+      ov.classList.add('leaving');
+      setTimeout(function () {
+        if (ov && ov.parentNode) ov.parentNode.removeChild(ov);
+      }, 380);
+    }, 1350);
+  }
+
+  document.addEventListener('click', function (e) {
+    var btn = e.target && e.target.closest ? e.target.closest('button') : null;
+    if (!btn) return;
+    var txt = (btn.textContent || '').trim();
+    if (/Continue with Google|Sign In|Create Account/i.test(txt)) {
+      authIntentAt = Date.now();
+    }
+    if (/^Logout$/i.test(txt)) {
+      prevLoggedIn = false;
+    }
+  }, true);
+
+  document.addEventListener('submit', function () {
+    authIntentAt = Date.now();
+  }, true);
+
+  try {
+    if (typeof updateAuthUI === 'function') {
+      var _prevUpdateAuthUI = updateAuthUI;
+      updateAuthUI = function (isLoggedIn, email, tokens) {
+        var res = _prevUpdateAuthUI(isLoggedIn, email, tokens);
+        if (isLoggedIn && !prevLoggedIn && (Date.now() - authIntentAt) < 25000) {
+          authIntentAt = 0;
+          playLoginWelcome(email);
+        }
+        prevLoggedIn = Boolean(isLoggedIn);
+        return res;
+      };
+    }
+  } catch {}
+})();
+/* APIBOT_LOGIN_ANIM_END */

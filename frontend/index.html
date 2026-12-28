@@ -15,213 +15,217 @@
   .apibot-entry {
     position: fixed;
     inset: 0;
-    z-index: 999999;
+    z-index: 2147483647;
     display: flex;
-    flex-direction: column;
     align-items: center;
     justify-content: center;
-    background: #060a16;
     overflow: hidden;
     cursor: pointer;
-    transition: opacity 0.55s cubic-bezier(0.22, 1, 0.36, 1),
-                transform 0.65s cubic-bezier(0.22, 1, 0.36, 1),
-                filter 0.55s ease;
+    user-select: none;
   }
-  .apibot-entry-grid {
+  .apibot-door {
     position: absolute;
-    inset: -40px;
+    left: 0;
+    width: 100%;
+    height: 50.5%;
+    background: radial-gradient(circle at 50% 50%, #0d1630 0%, #050814 78%);
+    transition: transform 0.72s cubic-bezier(0.77, 0, 0.175, 1);
+    will-change: transform;
+  }
+  .apibot-door-top {
+    top: 0;
+    border-bottom: 1px solid rgba(56, 189, 248, 0.22);
+  }
+  .apibot-door-bottom {
+    bottom: 0;
+    border-top: 1px solid rgba(129, 140, 248, 0.22);
+  }
+  .apibot-door::before {
+    content: "";
+    position: absolute;
+    inset: 0;
     background-image:
-      linear-gradient(rgba(56, 189, 248, 0.06) 1px, transparent 1px),
-      linear-gradient(90deg, rgba(129, 140, 248, 0.06) 1px, transparent 1px);
-    background-size: 48px 48px;
-    -webkit-mask-image: radial-gradient(circle at center, #000 18%, transparent 72%);
-    mask-image: radial-gradient(circle at center, #000 18%, transparent 72%);
-    animation: apibotEntryGrid 2s ease-out forwards;
+      linear-gradient(rgba(56, 189, 248, 0.055) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(129, 140, 248, 0.055) 1px, transparent 1px);
+    background-size: 44px 44px;
     pointer-events: none;
   }
-  .apibot-entry-orb {
+  .apibot-entry-seam {
     position: absolute;
-    border-radius: 50%;
-    filter: blur(85px);
+    left: 50%;
+    top: 50%;
+    width: 0;
+    height: 2px;
+    transform: translate(-50%, -50%);
+    background: linear-gradient(90deg, transparent, #38bdf8, #c084fc, #38bdf8, transparent);
+    box-shadow: 0 0 22px #38bdf8, 0 0 40px #818cf8;
+    z-index: 3;
+    opacity: 0;
+    transition: width 0.45s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.35s ease;
+  }
+  .apibot-entry.is-splitting .apibot-entry-seam {
+    width: 100%;
+    opacity: 1;
+  }
+  .apibot-entry.is-open .apibot-entry-seam {
+    opacity: 0;
+  }
+  .apibot-entry.is-open .apibot-door-top {
+    transform: translateY(-104%);
+  }
+  .apibot-entry.is-open .apibot-door-bottom {
+    transform: translateY(104%);
+  }
+  .apibot-entry.is-open {
     pointer-events: none;
-    opacity: 0.45;
-  }
-  .apibot-entry-orb-a {
-    width: 320px;
-    height: 320px;
-    top: 12%;
-    left: 20%;
-    background: radial-gradient(circle, rgba(56, 189, 248, 0.42), transparent 70%);
-    animation: apibotOrbFloat 3s ease-in-out infinite alternate;
-  }
-  .apibot-entry-orb-b {
-    width: 340px;
-    height: 340px;
-    bottom: 10%;
-    right: 18%;
-    background: radial-gradient(circle, rgba(192, 132, 252, 0.36), transparent 70%);
-    animation: apibotOrbFloat 3.4s ease-in-out infinite alternate-reverse;
   }
   .apibot-entry-stage {
     position: relative;
-    z-index: 2;
+    z-index: 4;
     display: flex;
     flex-direction: column;
     align-items: center;
     text-align: center;
+    transition: opacity 0.32s ease, transform 0.42s cubic-bezier(0.22, 1, 0.36, 1);
   }
-  .apibot-entry-logo {
+  .apibot-entry.is-open .apibot-entry-stage {
+    opacity: 0;
+    transform: scale(1.16);
+  }
+  .apibot-entry-emblem {
     position: relative;
-    width: 88px;
-    height: 88px;
+    width: 108px;
+    height: 108px;
     display: flex;
     align-items: center;
     justify-content: center;
-    margin-bottom: 20px;
-    animation: apibotLogoDrop 0.65s cubic-bezier(0.16, 1, 0.3, 1) both;
+    margin-bottom: 22px;
+    animation: apibotPopEntry 0.6s cubic-bezier(0.16, 1, 0.3, 1) both;
   }
-  .apibot-entry-ring {
+  .apibot-orbit-1 {
     position: absolute;
-    inset: -8px;
+    inset: -6px;
     border-radius: 50%;
-    border: 1.5px solid transparent;
+    border: 2px solid transparent;
     border-top-color: #38bdf8;
     border-right-color: #818cf8;
-    animation: apibotEntrySpin 1.35s linear infinite;
+    box-shadow: 0 0 18px rgba(56, 189, 248, 0.35);
+    animation: apibotSpinCW 1.4s linear infinite;
   }
-  .apibot-entry-halo {
+  .apibot-orbit-2 {
     position: absolute;
-    inset: 0;
-    border-radius: 26px;
-    background: radial-gradient(circle, rgba(56, 189, 248, 0.38), rgba(192, 132, 252, 0.2), transparent 72%);
-    filter: blur(12px);
-    animation: apibotHaloBeat 1.4s ease-in-out infinite;
+    inset: -16px;
+    border-radius: 50%;
+    border: 1.5px dashed rgba(192, 132, 252, 0.45);
+    animation: apibotSpinCCW 4.5s linear infinite;
   }
-  .apibot-entry-icon-box {
+  .apibot-core-glow {
+    position: absolute;
+    inset: 4px;
+    border-radius: 28px;
+    background: radial-gradient(circle, rgba(56, 189, 248, 0.48), rgba(192, 132, 252, 0.2), transparent 72%);
+    filter: blur(14px);
+    animation: apibotPulseGlow 1.5s ease-in-out infinite;
+  }
+  .apibot-icon-card {
     position: relative;
-    width: 72px;
-    height: 72px;
-    border-radius: 22px;
+    width: 82px;
+    height: 82px;
+    border-radius: 24px;
     display: flex;
     align-items: center;
     justify-content: center;
-    background: linear-gradient(145deg, rgba(20, 28, 54, 0.96), rgba(10, 14, 30, 0.98));
-    border: 1px solid rgba(56, 189, 248, 0.45);
-    box-shadow:
-      0 14px 40px rgba(0, 0, 0, 0.65),
-      0 0 28px rgba(56, 189, 248, 0.28),
-      inset 0 1px 0 rgba(255, 255, 255, 0.16);
+    background: linear-gradient(145deg, #131d3b, #090e21);
+    border: 1.5px solid rgba(56, 189, 248, 0.55);
+    box-shadow: 0 18px 45px rgba(0, 0, 0, 0.7), 0 0 30px rgba(56, 189, 248, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.18);
   }
-  .apibot-entry-title {
+  .apibot-brand-text {
     margin: 0 0 18px;
     font-family: system-ui, -apple-system, 'Segoe UI', Inter, Roboto, sans-serif;
-    font-size: clamp(2.1rem, 5vw, 2.9rem);
+    font-size: clamp(2.2rem, 5.5vw, 3.1rem);
     font-weight: 800;
     letter-spacing: -0.03em;
-    line-height: 1;
     color: #f8fafc;
-    opacity: 0;
-    transform: translateY(16px);
-    animation: apibotTitleUp 0.55s cubic-bezier(0.16, 1, 0.3, 1) 0.18s forwards;
+    line-height: 1;
+    animation: apibotRiseText 0.55s cubic-bezier(0.16, 1, 0.3, 1) 0.15s both;
   }
-  .apibot-entry-title span {
+  .apibot-brand-text span {
     background: linear-gradient(90deg, #38bdf8, #818cf8, #c084fc);
     -webkit-background-clip: text;
     background-clip: text;
     color: transparent;
-    filter: drop-shadow(0 0 18px rgba(56, 189, 248, 0.35));
+    filter: drop-shadow(0 0 20px rgba(56, 189, 248, 0.45));
   }
-  .apibot-entry-bar {
-    width: 190px;
-    height: 3px;
+  .apibot-loader-track {
+    width: 220px;
+    height: 4px;
     border-radius: 999px;
-    background: rgba(148, 163, 184, 0.18);
+    background: rgba(148, 163, 184, 0.2);
     overflow: hidden;
-    opacity: 0;
-    animation: apibotFadeQuick 0.3s ease 0.25s forwards;
+    animation: apibotFadeIn 0.35s ease 0.2s both;
   }
-  .apibot-entry-bar-fill {
-    height: 100%;
+  .apibot-loader-fill {
     width: 0%;
+    height: 100%;
     border-radius: 999px;
     background: linear-gradient(90deg, #38bdf8, #818cf8, #c084fc);
-    box-shadow: 0 0 14px rgba(56, 189, 248, 0.85);
-    animation: apibotBarLoad 1.15s cubic-bezier(0.22, 1, 0.36, 1) 0.2s forwards;
+    box-shadow: 0 0 16px rgba(56, 189, 248, 0.9);
+    animation: apibotLoadSweep 1.55s cubic-bezier(0.22, 1, 0.36, 1) 0.15s forwards;
   }
-  .apibot-entry.is-leaving {
-    opacity: 0;
-    transform: scale(1.04) translateY(-10px);
-    filter: blur(6px);
-    pointer-events: none;
-  }
-  .apibot-reveal-in {
-    animation: apibotPageReveal 0.6s cubic-bezier(0.22, 1, 0.36, 1) var(--apibot-delay, 0ms) both;
-  }
-  @keyframes apibotEntryGrid {
-    from { opacity: 0; transform: scale(1.08); }
-    to { opacity: 1; transform: scale(1); }
-  }
-  @keyframes apibotOrbFloat {
-    from { transform: translate(0, 0) scale(0.95); }
-    to { transform: translate(18px, -16px) scale(1.08); }
-  }
-  @keyframes apibotLogoDrop {
-    from { opacity: 0; transform: scale(0.72) translateY(18px); }
+  @keyframes apibotPopEntry {
+    from { opacity: 0; transform: scale(0.65) translateY(20px); }
     to { opacity: 1; transform: scale(1) translateY(0); }
   }
-  @keyframes apibotEntrySpin {
-    from { transform: rotate(0deg); }
-    to { transform: rotate(360deg); }
+  @keyframes apibotRiseText {
+    from { opacity: 0; transform: translateY(18px); letter-spacing: 0.08em; }
+    to { opacity: 1; transform: translateY(0); letter-spacing: -0.03em; }
   }
-  @keyframes apibotHaloBeat {
-    0%, 100% { transform: scale(0.92); opacity: 0.65; }
-    50% { transform: scale(1.08); opacity: 1; }
-  }
-  @keyframes apibotTitleUp {
-    from { opacity: 0; transform: translateY(16px); }
-    to { opacity: 1; transform: translateY(0); }
-  }
-  @keyframes apibotFadeQuick {
+  @keyframes apibotFadeIn {
     from { opacity: 0; }
     to { opacity: 1; }
   }
-  @keyframes apibotBarLoad {
+  @keyframes apibotLoadSweep {
     0% { width: 0%; }
-    55% { width: 72%; }
+    50% { width: 68%; }
     100% { width: 100%; }
   }
-  @keyframes apibotPageReveal {
-    from { opacity: 0; transform: translateY(18px); }
-    to { opacity: 1; transform: translateY(0); }
+  @keyframes apibotSpinCW {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
   }
-  @media (prefers-reduced-motion: reduce) {
-    .apibot-entry { display: none !important; }
-    .apibot-reveal-in { animation: none !important; }
+  @keyframes apibotSpinCCW {
+    from { transform: rotate(360deg); }
+    to { transform: rotate(0deg); }
+  }
+  @keyframes apibotPulseGlow {
+    0%, 100% { transform: scale(0.92); opacity: 0.65; }
+    50% { transform: scale(1.1); opacity: 1; }
   }
 </style>
 <!-- APIBOT_ENTRY_STYLE_END -->
 </head>
 <body>
 <!-- APIBOT_ENTRY_START -->
-<div id="apibot-entry" class="apibot-entry" role="presentation">
-  <div class="apibot-entry-grid"></div>
-  <div class="apibot-entry-orb apibot-entry-orb-a"></div>
-  <div class="apibot-entry-orb apibot-entry-orb-b"></div>
+<div id="apibot-entry" class="apibot-entry" aria-hidden="true">
+  <div class="apibot-door apibot-door-top"></div>
+  <div class="apibot-door apibot-door-bottom"></div>
+  <div class="apibot-entry-seam"></div>
   <div class="apibot-entry-stage">
-    <div class="apibot-entry-logo">
-      <div class="apibot-entry-ring"></div>
-      <div class="apibot-entry-halo"></div>
-      <div class="apibot-entry-icon-box">
-        <svg width="38" height="38" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-          <path d="M12 2V5" stroke="#38bdf8" stroke-width="1.8" stroke-linecap="round"/>
-          <circle cx="12" cy="2" r="1.3" fill="#c084fc"/>
-          <rect x="4" y="6.5" width="16" height="12.5" rx="4.5" stroke="url(#apibotEntryBotGrad)" stroke-width="1.8" fill="rgba(56,189,248,0.08)"/>
-          <circle cx="9.2" cy="12" r="1.5" fill="#38bdf8"/>
-          <circle cx="14.8" cy="12" r="1.5" fill="#818cf8"/>
-          <path d="M9.2 15.8C10.1 16.6 13.9 16.6 14.8 15.8" stroke="#c084fc" stroke-width="1.6" stroke-linecap="round"/>
-          <path d="M2 12H4M20 12H22" stroke="#818cf8" stroke-width="1.8" stroke-linecap="round"/>
+    <div class="apibot-entry-emblem">
+      <div class="apibot-orbit-2"></div>
+      <div class="apibot-orbit-1"></div>
+      <div class="apibot-core-glow"></div>
+      <div class="apibot-icon-card">
+        <svg width="42" height="42" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M12 2V5" stroke="#38bdf8" stroke-width="1.9" stroke-linecap="round"/>
+          <circle cx="12" cy="2" r="1.4" fill="#c084fc"/>
+          <rect x="4" y="6.5" width="16" height="12.5" rx="4.5" stroke="url(#apibotBotG)" stroke-width="1.9" fill="rgba(56,189,248,0.1)"/>
+          <circle cx="9.2" cy="12" r="1.6" fill="#38bdf8"/>
+          <circle cx="14.8" cy="12" r="1.6" fill="#818cf8"/>
+          <path d="M9.2 15.8C10.2 16.7 13.8 16.7 14.8 15.8" stroke="#c084fc" stroke-width="1.7" stroke-linecap="round"/>
+          <path d="M2 12H4M20 12H22" stroke="#818cf8" stroke-width="1.9" stroke-linecap="round"/>
           <defs>
-            <linearGradient id="apibotEntryBotGrad" x1="4" y1="6.5" x2="20" y2="19" gradientUnits="userSpaceOnUse">
+            <linearGradient id="apibotBotG" x1="4" y1="6.5" x2="20" y2="19" gradientUnits="userSpaceOnUse">
               <stop stop-color="#38bdf8"/>
               <stop offset="0.5" stop-color="#818cf8"/>
               <stop offset="1" stop-color="#c084fc"/>
@@ -230,86 +234,47 @@
         </svg>
       </div>
     </div>
-    <h1 class="apibot-entry-title">API <span>Bot</span></h1>
-    <div class="apibot-entry-bar"><div class="apibot-entry-bar-fill"></div></div>
+    <div class="apibot-brand-text">API <span>Bot</span></div>
+    <div class="apibot-loader-track"><div class="apibot-loader-fill"></div></div>
   </div>
 </div>
 <script>
 (function () {
   var el = document.getElementById('apibot-entry');
   if (!el) return;
-  if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    if (el.parentNode) el.parentNode.removeChild(el);
-    return;
-  }
-  var prevOverflow = document.documentElement.style.overflow;
-  document.documentElement.style.overflow = 'hidden';
-  var done = false;
+  var opened = false;
 
-  function onEsc(e) {
-    if (e.key === 'Escape') finish();
-  }
-
-  function triggerReveal() {
-    var targets = document.querySelectorAll('header, nav, main > *, .hero, .scan-card, .results-grid');
-    var list = [];
-    for (var i = 0; i < targets.length; i++) {
-      var t = targets[i];
-      if (!t || t === el || el.contains(t) || list.indexOf(t) !== -1) continue;
-      var st = window.getComputedStyle(t);
-      if (st.position === 'fixed' || st.display === 'none') continue;
-      var meta = (t.getAttribute('class') || '') + ' ' + (t.id || '');
-      if (/modal|overlay/i.test(meta)) continue;
-      list.push(t);
-    }
-    if (list.length === 0) {
-      var kids = document.body.children;
-      for (var j = 0; j < kids.length; j++) {
-        var k = kids[j];
-        if (!k || k === el || k.tagName === 'SCRIPT' || k.tagName === 'STYLE') continue;
-        var kst = window.getComputedStyle(k);
-        if (kst.position === 'fixed' || kst.display === 'none') continue;
-        var kmeta = (k.getAttribute('class') || '') + ' ' + (k.id || '');
-        if (/modal|overlay/i.test(kmeta)) continue;
-        list.push(k);
-      }
-    }
-    var limit = Math.min(list.length, 8);
-    for (var m = 0; m < limit; m++) {
-      (function (node, idx) {
-        node.style.setProperty('--apibot-delay', (idx * 70) + 'ms');
-        node.classList.add('apibot-reveal-in');
-        setTimeout(function () {
-          node.classList.remove('apibot-reveal-in');
-          node.style.removeProperty('--apibot-delay');
-        }, 900 + idx * 70);
-      })(list[m], m);
-    }
-  }
-
-  function finish() {
-    if (done) return;
-    done = true;
-    document.removeEventListener('keydown', onEsc);
-    document.documentElement.style.overflow = prevOverflow;
-    triggerReveal();
-    el.classList.add('is-leaving');
+  function openCurtain() {
+    if (opened) return;
+    opened = true;
+    el.classList.add('is-splitting');
+    setTimeout(function () {
+      el.classList.add('is-open');
+    }, 240);
     setTimeout(function () {
       if (el && el.parentNode) el.parentNode.removeChild(el);
-    }, 700);
+    }, 1050);
   }
 
-  el.addEventListener('click', finish);
-  document.addEventListener('keydown', onEsc);
-  setTimeout(finish, 1450);
+  el.addEventListener('click', openCurtain);
+  document.addEventListener('keydown', function onKey(e) {
+    if (e.key === 'Escape') {
+      document.removeEventListener('keydown', onKey);
+      openCurtain();
+    }
+  });
+
+  requestAnimationFrame(function () {
+    setTimeout(openCurtain, 1750);
+  });
+
   setTimeout(function () {
-    document.removeEventListener('keydown', onEsc);
-    document.documentElement.style.overflow = prevOverflow;
     if (el && el.parentNode) el.parentNode.removeChild(el);
-  }, 2900);
+  }, 3800);
 })();
 </script>
 <!-- APIBOT_ENTRY_END -->
+
 
   <div class="bg-glow bg-glow-1"></div>
   <div class="bg-glow bg-glow-2"></div>
@@ -511,6 +476,6 @@
     </div>
   </div>
 
-  <script src="app.js?v=1798445608533"></script>
+  <script src="app.js?v=1798445718451"></script>
 </body>
 </html>
