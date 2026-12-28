@@ -638,7 +638,7 @@ downloadBtn.addEventListener('click', () => {
         'box-shadow:0 28px 80px rgba(0,0,0,0.72),0 0 0 1px rgba(56,189,248,0.12),0 0 50px rgba(56,189,248,0.12) !important;' +
         'backdrop-filter:blur(22px) !important;' +
         'overflow:hidden !important;' +
-        'padding:34px 30px 28px !important;' +
+        'padding:34px 30px 32px !important;' +
         'max-width:740px !important;' +
         'width:92% !important;' +
         'animation:apibotModalIn 0.28s cubic-bezier(0.22,1,0.36,1) !important;' +
@@ -659,7 +659,6 @@ downloadBtn.addEventListener('click', () => {
         'letter-spacing:0.12em;text-transform:uppercase;color:#7dd3fc;' +
         'background:rgba(56,189,248,0.1);border:1px solid rgba(56,189,248,0.28);' +
       '}' +
-      '.apibot-pro-header{text-align:center;position:relative;z-index:1;margin-bottom:24px;}' +
       '.apibot-pro-grid{' +
         'display:grid !important;grid-template-columns:repeat(2,minmax(0,1fr)) !important;' +
         'gap:18px !important;position:relative;z-index:1;' +
@@ -685,14 +684,6 @@ downloadBtn.addEventListener('click', () => {
         'border-color:#7dd3fc !important;' +
         'box-shadow:0 20px 48px rgba(99,102,241,0.28),0 0 32px rgba(56,189,248,0.22) !important;' +
       '}' +
-      '.apibot-rate-chip{' +
-        'display:inline-flex;align-items:center;gap:5px;width:fit-content;' +
-        'margin:6px 0 14px;padding:4px 10px;border-radius:999px;font-size:0.72rem;font-weight:600;' +
-        'color:#94a3b8;background:rgba(148,163,184,0.1);border:1px solid rgba(148,163,184,0.18);' +
-      '}' +
-      '.apibot-plan-pro .apibot-rate-chip{' +
-        'color:#34d399;background:rgba(52,211,153,0.12);border-color:rgba(52,211,153,0.32);' +
-      '}' +
       '.apibot-plan-card button{' +
         'position:relative !important;overflow:hidden !important;border-radius:12px !important;' +
         'padding:13px 18px !important;font-weight:700 !important;letter-spacing:0.01em !important;' +
@@ -708,15 +699,6 @@ downloadBtn.addEventListener('click', () => {
         'background:linear-gradient(120deg,transparent,rgba(255,255,255,0.28),transparent);' +
         'animation:apibotBtnShine 3.2s ease-in-out infinite;' +
       '}' +
-      '.apibot-trust-bar{' +
-        'display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:14px;' +
-        'margin-top:22px;padding-top:16px;border-top:1px solid rgba(148,163,184,0.14);' +
-        'position:relative;z-index:1;' +
-      '}' +
-      '.apibot-trust-item{' +
-        'display:inline-flex;align-items:center;gap:6px;font-size:0.76rem;font-weight:500;color:#94a3b8;' +
-      '}' +
-      '.apibot-trust-dot{width:6px;height:6px;border-radius:50%;background:#38bdf8;box-shadow:0 0 8px #38bdf8;}' +
       '@keyframes apibotModalIn{from{opacity:0;transform:scale(0.95) translateY(10px)}to{opacity:1;transform:scale(1) translateY(0)}}' +
       '@keyframes apibotGradFlow{0%{background-position:0% 50%}100%{background-position:220% 50%}}' +
       '@keyframes apibotBtnShine{0%,65%{left:-80%}100%{left:140%}}';
@@ -733,7 +715,7 @@ downloadBtn.addEventListener('click', () => {
   }
 
   function removeExampleSites() {
-    var poke = findLeafByRegex(document, /^pokeapi.co$/i);
+    var poke = findLeafByRegex(document, /^pokeapi\.co$/i);
     if (poke) {
       var row = poke;
       while (row.parentElement && !row.parentElement.querySelector('input')) {
@@ -751,7 +733,7 @@ downloadBtn.addEventListener('click', () => {
     var allLeaf = document.querySelectorAll('p,div,span,small');
     for (var i = 0; i < allLeaf.length; i++) {
       var t = (allLeaf[i].textContent || '').trim();
-      if (allLeaf[i].children.length === 0 && /Try pokeapi.co/i.test(t)) {
+      if (allLeaf[i].children.length === 0 && /Try pokeapi\.co/i.test(t)) {
         allLeaf[i].remove();
       }
     }
@@ -759,6 +741,25 @@ downloadBtn.addEventListener('click', () => {
     var urlInput = document.querySelector('input[type="url"], input[type="text"]');
     if (urlInput && /pokeapi|reqres|coingecko/i.test(urlInput.placeholder || '')) {
       urlInput.placeholder = 'https://your-target-website.com';
+    }
+  }
+
+  function cleanupUnwantedCopy(root) {
+    if (!root) return;
+    var oldBars = root.querySelectorAll('.apibot-trust-bar, .apibot-rate-chip');
+    for (var j = 0; j < oldBars.length; j++) {
+      oldBars[j].remove();
+    }
+    var leaves = root.querySelectorAll('p,div,span,small');
+    for (var i = 0; i < leaves.length; i++) {
+      var el = leaves[i];
+      if (el.children.length > 0) continue;
+      var txt = (el.textContent || '').trim();
+      if (/Razorpay|Wallets|Tokens Never Expire|per scan/i.test(txt)) {
+        el.remove();
+      } else if (/UPI,\s*Cards|NetBanking/i.test(txt)) {
+        el.textContent = 'Each scan uses 1 token. Instant activation on your account.';
+      }
     }
   }
 
@@ -784,7 +785,11 @@ downloadBtn.addEventListener('click', () => {
     while (modalBox && !modalBox.contains(titleEl)) {
       modalBox = modalBox.parentElement;
     }
-    if (!modalBox || modalBox.dataset.apibotUpgraded === '1') return;
+    if (!modalBox) return;
+
+    cleanupUnwantedCopy(modalBox);
+
+    if (modalBox.dataset.apibotUpgraded === '1') return;
     modalBox.dataset.apibotUpgraded = '1';
 
     modalBox.classList.add('apibot-pro-modal');
@@ -792,50 +797,11 @@ downloadBtn.addEventListener('click', () => {
     starterCard.classList.add('apibot-plan-card');
     proCard.classList.add('apibot-plan-card', 'apibot-plan-pro');
 
-    // Razorpay / UPI / Cards / NetBanking / Wallets टेक्स्ट हटाना
-    var leaves = modalBox.querySelectorAll('p,div,span,small');
-    for (var i = 0; i < leaves.length; i++) {
-      var el = leaves[i];
-      if (el.children.length > 0) continue;
-      var txt = (el.textContent || '').trim();
-      if (/Razorpay|Wallets/i.test(txt)) {
-        el.remove();
-      } else if (/UPI,s*Cards|NetBanking/i.test(txt)) {
-        el.textContent = 'Each scan uses 1 token. Instant activation on your account.';
-      }
-    }
-
-    // प्रीमियम बैज हेडिंग के ऊपर
     if (!modalBox.querySelector('.apibot-store-pill')) {
       var pillWrap = document.createElement('div');
       pillWrap.style.textAlign = 'center';
       pillWrap.innerHTML = '<span class="apibot-store-pill">&#9889; Token Store</span>';
       titleEl.parentElement.insertBefore(pillWrap, titleEl);
-    }
-
-    // प्रति-स्कैन वैल्यू चिप्स (Starter व Pro कार्ड में)
-    if (!starterCard.querySelector('.apibot-rate-chip')) {
-      var sChip = document.createElement('div');
-      sChip.className = 'apibot-rate-chip';
-      sChip.textContent = '₹6 per scan • Quick Start';
-      starterEl.insertAdjacentElement('afterend', sChip);
-    }
-    if (!proCard.querySelector('.apibot-rate-chip')) {
-      var pChip = document.createElement('div');
-      pChip.className = 'apibot-rate-chip';
-      pChip.textContent = 'Save 33% • ₹4 per scan';
-      proEl.insertAdjacentElement('afterend', pChip);
-    }
-
-    // क्लीन बॉटम ट्रस्ट बार (बिना किसी पेमेंट गेटवे या UPI/Card नाम के)
-    if (!modalBox.querySelector('.apibot-trust-bar')) {
-      var bar = document.createElement('div');
-      bar.className = 'apibot-trust-bar';
-      bar.innerHTML =
-        '<span class="apibot-trust-item"><span class="apibot-trust-dot"></span>Instant Activation</span>' +
-        '<span class="apibot-trust-item"><span class="apibot-trust-dot"></span>Tokens Never Expire</span>' +
-        '<span class="apibot-trust-item"><span class="apibot-trust-dot"></span>Encrypted Checkout</span>';
-      modalBox.appendChild(bar);
     }
   }
 
