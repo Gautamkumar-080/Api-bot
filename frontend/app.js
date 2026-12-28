@@ -434,29 +434,59 @@ downloadBtn.addEventListener('click', () => {
   var startTime = 0;
   var tickId = null;
   var toastId = null;
-  var mountedTitle = null;
+
+  function injectStyles() {
+    if (document.getElementById('apibot-pro-timer-css')) return;
+    var style = document.createElement('style');
+    style.id = 'apibot-pro-timer-css';
+    style.textContent =
+      '.apibot-timer-wrap{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;margin:4px auto 16px;user-select:none;}' +
+      '.apibot-ring-box{position:relative;width:118px;height:118px;display:flex;align-items:center;justify-content:center;}' +
+      '.apibot-radar-ring{position:absolute;inset:-4px;border-radius:50%;border:1.5px dashed rgba(56,189,248,0.4);animation:apibotSpin 9s linear infinite;pointer-events:none;}' +
+      '.apibot-ring-glow{position:absolute;inset:10px;border-radius:50%;background:radial-gradient(circle,rgba(56,189,248,0.2) 0%,rgba(129,140,248,0.06) 55%,transparent 75%);animation:apibotPulse 1.8s ease-in-out infinite;pointer-events:none;}' +
+      '.apibot-svg{width:118px;height:118px;transform:rotate(-90deg);overflow:visible;}' +
+      '.apibot-ring-bg{fill:none;stroke:rgba(148,163,184,0.18);stroke-width:6;}' +
+      '.apibot-ring-fg{fill:none;stroke:url(#apibotTimerGrad);stroke-width:6;stroke-linecap:round;filter:drop-shadow(0 0 8px rgba(56,189,248,0.7));transition:stroke-dashoffset 0.08s linear;}' +
+      '.apibot-ring-box.overtime .apibot-ring-fg{filter:drop-shadow(0 0 12px rgba(192,132,252,0.9));animation:apibotPulse 1.2s ease-in-out infinite;}' +
+      '.apibot-ring-center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;}' +
+      '.apibot-time-val{font-size:1.5rem;font-weight:700;letter-spacing:-0.02em;color:#f8fafc;font-variant-numeric:tabular-nums;line-height:1.1;text-shadow:0 0 14px rgba(56,189,248,0.5);}' +
+      '.apibot-time-lbl{margin-top:4px;display:inline-flex;align-items:center;gap:5px;font-size:0.62rem;font-weight:600;letter-spacing:0.12em;text-transform:uppercase;color:#7dd3fc;}' +
+      '.apibot-live-dot{width:6px;height:6px;border-radius:50%;background:#38bdf8;box-shadow:0 0 8px #38bdf8;animation:apibotBlink 1s ease-in-out infinite;}' +
+      '.apibot-timer-chips{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:8px;}' +
+      '.apibot-chip{padding:5px 12px;border-radius:999px;font-size:0.76rem;font-weight:500;font-variant-numeric:tabular-nums;color:#cbd5e1;background:rgba(15,23,42,0.78);border:1px solid rgba(148,163,184,0.22);backdrop-filter:blur(8px);}' +
+      '.apibot-chip strong{color:#38bdf8;font-weight:600;}' +
+      '.apibot-done-toast{position:fixed;right:22px;bottom:22px;z-index:9999;display:inline-flex;align-items:center;gap:9px;padding:10px 16px;border-radius:12px;font-size:0.85rem;font-weight:600;color:#e2e8f0;background:rgba(15,23,42,0.92);border:1px solid rgba(56,189,248,0.45);box-shadow:0 12px 32px rgba(0,0,0,0.45),0 0 18px rgba(56,189,248,0.25);backdrop-filter:blur(12px);animation:apibotPopIn 0.35s cubic-bezier(0.22,1,0.36,1) forwards;}' +
+      '.apibot-done-dot{width:8px;height:8px;border-radius:50%;background:#34d399;box-shadow:0 0 10px #34d399;}' +
+      '@keyframes apibotSpin{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}' +
+      '@keyframes apibotPulse{0%,100%{transform:scale(0.96);opacity:0.75}50%{transform:scale(1.04);opacity:1}}' +
+      '@keyframes apibotBlink{0%,100%{opacity:1}50%{opacity:0.25}}' +
+      '@keyframes apibotPopIn{from{opacity:0;transform:translateY(14px) scale(0.96)}to{opacity:1;transform:translateY(0) scale(1)}}';
+    document.head.appendChild(style);
+  }
 
   function isVisible(el) {
     if (!el) return false;
-    if (el.offsetParent === null) return false;
+    var rect = el.getBoundingClientRect();
+    if (rect.width === 0 && rect.height === 0) return false;
     var st = window.getComputedStyle(el);
-    return st.display !== 'none' && st.visibility !== 'hidden' && st.opacity !== '0';
+    return st.display !== 'none' && st.visibility !== 'hidden' && parseFloat(st.opacity) > 0;
   }
 
   function findScanTitle() {
-    if (mountedTitle && document.body.contains(mountedTitle)) return mountedTitle;
     var nodes = document.querySelectorAll('h1,h2,h3,h4,p,div,span');
+    var match = null;
     for (var i = 0; i < nodes.length; i++) {
       var n = nodes[i];
-      if (n.children.length === 0 && /Scanning Target Website/i.test(n.textContent || '')) {
-        mountedTitle = n;
-        return n;
+      var txt = (n.textContent || '').trim();
+      if (/^Scanning Target Website/i.test(txt) && txt.length < 40) {
+        match = n;
       }
     }
-    return null;
+    return match;
   }
 
   function ensureWidget(titleEl) {
+    injectStyles();
     var wrap = document.getElementById('apibot-pro-timer');
     if (wrap) return wrap;
 
@@ -585,13 +615,10 @@ downloadBtn.addEventListener('click', () => {
     if (btn && /Stop Scan/i.test(btn.textContent || '')) {
       wasStopped = true;
     }
-    setTimeout(syncState, 30);
+    setTimeout(syncState, 40);
   }, true);
 
-  var obs = new MutationObserver(syncState);
-  if (document.body) {
-    obs.observe(document.body, { attributes: true, childList: true, subtree: true, attributeFilter: ['class', 'style'] });
-  }
-  window.addEventListener('load', syncState);
+  setInterval(syncState, 150);
+  syncState();
 })();
 /* APIBOT_PRO_TIMER_JS_END */
