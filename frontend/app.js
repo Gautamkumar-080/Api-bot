@@ -1,5 +1,5 @@
 const API_BASE = (location.hostname.endsWith('web.app') || location.hostname.endsWith('firebaseapp.com')) ? 'https://api-bot-o1by.onrender.com' : '';
-﻿const scanBtn = document.getElementById('scanBtn');
+const scanBtn = document.getElementById('scanBtn');
 const copyBtn = document.getElementById('copyBtn');
 const downloadBtn = document.getElementById('downloadBtn');
 const urlInput = document.getElementById('urlInput');
@@ -2087,8 +2087,7 @@ try {
             out.push({ c: tok.c, ch: tok.t[j] });
           }
           if (isComment || tok.t.slice(-1) === ';' || tok.t.slice(-1) === '{' || tok.t === '}') {
-            out.push({ c: '', ch: '
-' });
+            out.push({ c: '', ch: '\n' });
           }
         }
         return out;
@@ -2107,8 +2106,7 @@ try {
           var htmlStr = '';
           for (var k = 0; k < charPos; k++) {
             var item = flat[k];
-            if (item.ch === '
-') {
+            if (item.ch === '\n') {
               htmlStr += '<br>';
             } else {
               var safe = item.ch === '<' ? '&lt;' : (item.ch === '>' ? '&gt;' : item.ch);

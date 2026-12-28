@@ -203,6 +203,22 @@
   }
 </style>
 <!-- APIBOT_ENTRY_STYLE_END -->
+
+<!-- APINIVRO_FORCE_UNLOCK_START -->
+<style id="apinivro-force-unlock">
+  #apibot-entry, .apibot-entry {
+    display: none !important;
+    pointer-events: none !important;
+    visibility: hidden !important;
+  }
+  html, body {
+    overflow: auto !important;
+    pointer-events: auto !important;
+    opacity: 1 !important;
+    visibility: visible !important;
+  }
+</style>
+<!-- APINIVRO_FORCE_UNLOCK_END -->
 </head>
 <body>
 <!-- APIBOT_ENTRY_START -->
@@ -476,7 +492,7 @@
     </div>
   </div>
 
-  <script src="app.js?v=1798448442374"></script>
+  <script src="app.js?v=1798457867679"></script>
 
 <!-- APIBOT_CLEAN_V2_START -->
 <style id="apibot-v2-style">
@@ -709,5 +725,76 @@
 })();
 </script>
 <!-- APINIVRO_PLACEHOLDER_LIVE_END -->
+
+<!-- APINIVRO_CLICK_FIX_START -->
+<script>
+(function () {
+  function unlockPageClicks() {
+    document.documentElement.style.overflow = '';
+    document.body.style.overflow = '';
+    document.documentElement.style.pointerEvents = 'auto';
+    document.body.style.pointerEvents = 'auto';
+
+    var entry = document.getElementById('apibot-entry');
+    if (entry) {
+      entry.classList.add('is-splitting', 'is-open');
+      entry.style.pointerEvents = 'none';
+      setTimeout(function () {
+        if (entry && entry.parentNode) entry.parentNode.removeChild(entry);
+      }, 300);
+    }
+
+    var all = document.querySelectorAll('div, section');
+    for (var i = 0; i < all.length; i++) {
+      var el = all[i];
+      if (!el || el.id === 'apibot-acct-ov') continue;
+      var st = window.getComputedStyle(el);
+      var z = parseInt(st.zIndex, 10) || 0;
+      if (st.position === 'fixed' && z >= 99999 && !el.classList.contains('open')) {
+        el.style.display = 'none';
+        el.style.pointerEvents = 'none';
+      }
+    }
+  }
+
+  setTimeout(unlockPageClicks, 1200);
+  setTimeout(unlockPageClicks, 2200);
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') unlockPageClicks();
+  });
+})();
+</script>
+<!-- APINIVRO_CLICK_FIX_END -->
+
+<!-- APINIVRO_CLEAN_FIX_START -->
+<style id="apinivro-clean-fix">
+  #apibot-entry, .apibot-entry {
+    display: none !important;
+    pointer-events: none !important;
+  }
+  html, body {
+    overflow: auto !important;
+    pointer-events: auto !important;
+  }
+</style>
+<script>
+(function () {
+  function hideTryExamples() {
+    var els = document.querySelectorAll('div, p, section, span');
+    for (var i = 0; i < els.length; i++) {
+      var t = (els[i].textContent || '').trim();
+      if (/^Try examples:/i.test(t) && t.length < 120) {
+        els[i].style.display = 'none';
+      }
+    }
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', hideTryExamples);
+  } else {
+    hideTryExamples();
+  }
+})();
+</script>
+<!-- APINIVRO_CLEAN_FIX_END -->
 </body>
 </html>
